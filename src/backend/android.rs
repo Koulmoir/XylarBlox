@@ -96,7 +96,7 @@ pub fn start_playing(state: &AppState, destination: Destination) {
         state,
         move |progress| {
             if auto_repair {
-                super::maintenance::verify(crate::state::Runtime::Android, progress)?;
+                super::maintenance::repair_before_launch(crate::state::Runtime::Android, progress)?;
             }
             bring_up_to_date(progress)?;
             let helpers = if engine::local_directory().is_some() {

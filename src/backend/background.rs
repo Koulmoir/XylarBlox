@@ -41,6 +41,16 @@ pub struct Progress {
 }
 
 impl Progress {
+    #[cfg(test)]
+    pub fn unseen(is_cancelled: bool) -> Self {
+        Self {
+            updates: async_channel::unbounded().0,
+            last_reported_percent: Cell::new(None),
+            last_reported_transfer: Cell::new(None),
+            is_cancelled: Arc::new(AtomicBool::new(is_cancelled)),
+        }
+    }
+
     pub fn ensure_not_cancelled(&self) -> anyhow::Result<()> {
         ensure!(!self.is_cancelled.load(Ordering::Acquire), Cancelled);
         Ok(())

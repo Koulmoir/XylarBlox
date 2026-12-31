@@ -64,10 +64,7 @@ fn decode(bytes: &[u8], current: &SavedSettings) -> Option<SavedSettings> {
     if backup.xylarblox != 1 || checksum(&backup.preferences).ok()? != backup.sha256 {
         return None;
     }
-    let mut restored: SavedSettings = serde_json::from_value(backup.preferences.clone()).ok()?;
-    if portable(&restored).ok()? != backup.preferences {
-        return None;
-    }
+    let mut restored: SavedSettings = serde_json::from_value(backup.preferences).ok()?;
     restored.account.clone_from(&current.account);
     restored.other_accounts.clone_from(&current.other_accounts);
     restored.encrypt_session = current.encrypt_session;
@@ -190,6 +187,30 @@ mod tests {
             .replace("Italiano", "English");
         assert!(decode(edited.as_bytes(), &current).is_none());
         assert!(decode(b"{}", &current).is_none());
+    }
+
+    #[test]
+    fn backups_from_other_versions_can_be_restored() {
+        let saved = SavedSettings {
+            language: "Italiano".into(),
+            ..Default::default()
+        };
+        let mut preferences = portable(&saved).unwrap();
+        let fields = preferences.as_object_mut().unwrap();
+        assert!(fields.remove("show_playtime").is_some());
+        fields.insert("setting_of_another_version".into(), true.into());
+        let backup = Backup {
+            xylarblox: 1,
+            sha256: checksum(&preferences).unwrap(),
+            preferences,
+        };
+        let bytes = serde_json::to_vec(&backup).unwrap();
+        let restored = decode(&bytes, &SavedSettings::default()).unwrap();
+        assert_eq!(restored.language, "Italiano");
+        assert_eq!(
+            restored.show_playtime,
+            SavedSettings::default().show_playtime
+        );
     }
 
     #[test]

@@ -1,8 +1,10 @@
 use super::download::{remove_directory_if_present, sha256_of_file};
 use anyhow::ensure;
+use nix::libc::{self, AT_FDCWD, RENAME_EXCHANGE, renameat2};
 use sha2::{Digest, Sha256};
-use std::ffi::CString;
+use std::ffi::{CString, OsString};
 use std::fs;
+use std::io;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
@@ -71,10 +73,20 @@ pub fn replace(staging: &Path, destination: &Path) -> anyhow::Result<()> {
         "{}",
         destination.display()
     );
+    match exchange(staging, destination) {
+        Err(error) if is_unsupported_here(&error) => move_aside_and_replace(staging, destination),
+        Err(error) => Err(error.into()),
+        Ok(()) => {
+            remove_replaced(staging);
+            Ok(())
+        }
+    }
+}
+
+fn exchange(staging: &Path, destination: &Path) -> io::Result<()> {
     let old = CString::new(destination.as_os_str().as_bytes())?;
     let new = CString::new(staging.as_os_str().as_bytes())?;
-    use nix::libc::{AT_FDCWD, RENAME_EXCHANGE, renameat2};
-    if unsafe {
+    let exchanged = unsafe {
         renameat2(
             AT_FDCWD,
             new.as_ptr(),
@@ -82,14 +94,40 @@ pub fn replace(staging: &Path, destination: &Path) -> anyhow::Result<()> {
             old.as_ptr(),
             RENAME_EXCHANGE,
         )
-    } != 0
-    {
-        return Err(std::io::Error::last_os_error().into());
+    };
+    if exchanged == 0 {
+        Ok(())
+    } else {
+        Err(io::Error::last_os_error())
     }
-    if let Err(error) = remove_directory_if_present(staging) {
+}
+
+fn is_unsupported_here(error: &io::Error) -> bool {
+    matches!(
+        error.raw_os_error(),
+        Some(libc::EINVAL | libc::ENOSYS | libc::EOPNOTSUPP)
+    )
+}
+
+fn move_aside_and_replace(staging: &Path, destination: &Path) -> anyhow::Result<()> {
+    let mut name = OsString::from(".");
+    name.push(destination.file_name().unwrap_or_default());
+    name.push(".replaced");
+    let replaced = destination.with_file_name(name);
+    remove_directory_if_present(&replaced)?;
+    fs::rename(destination, &replaced)?;
+    if let Err(error) = fs::rename(staging, destination) {
+        fs::rename(&replaced, destination)?;
+        return Err(error.into());
+    }
+    remove_replaced(&replaced);
+    Ok(())
+}
+
+fn remove_replaced(directory: &Path) {
+    if let Err(error) = remove_directory_if_present(directory) {
         eprintln!("{error:#}");
     }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -118,6 +156,24 @@ mod tests {
         assert!(intact(&active, "1"));
         fs::remove_file(active.join("bin")).unwrap();
         assert!(!intact(&active, "1"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn folders_that_cannot_be_exchanged_are_replaced_or_put_back() {
+        let root = std::env::temp_dir().join(gtk::glib::uuid_string_random().as_str());
+        let active = root.join("active");
+        let stage = root.join("new");
+        for (folder, content) in [(&active, "old"), (&stage, "new")] {
+            fs::create_dir_all(folder).unwrap();
+            fs::write(folder.join("bin"), content).unwrap();
+        }
+        let running = || fs::read_to_string(active.join("bin")).unwrap();
+        assert!(move_aside_and_replace(&root.join("missing"), &active).is_err());
+        assert_eq!(running(), "old");
+        move_aside_and_replace(&stage, &active).unwrap();
+        assert_eq!(running(), "new");
+        assert_eq!(fs::read_dir(&root).unwrap().count(), 1);
         fs::remove_dir_all(root).unwrap();
     }
 }

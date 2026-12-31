@@ -6,6 +6,7 @@ use std::fs::{self, DirBuilder};
 use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 use std::process::{self, Child, Command};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 const PROGRAM: &str = "xylarblox-web-window";
 const BRIDGE_VARIABLE: &str = "ROSEMARY_WEBKIT_BRIDGE";
@@ -28,7 +29,7 @@ impl WebWindow {
     pub fn for_prefix(prefix_directory: Option<&Path>, stays_only_in_memory: bool) -> Option<Self> {
         Some(Self {
             program: program()?,
-            socket: socket_folder()?.join(format!("{}.sock", process::id())),
+            socket: socket_folder()?.join(unused_socket_name()),
             data_directory: if stays_only_in_memory {
                 session_vault::web_window_folder(prefix_directory)
             } else {
@@ -82,6 +83,12 @@ fn socket_folder() -> Option<PathBuf> {
     }
 }
 
+fn unused_socket_name() -> String {
+    static NAMED_SO_FAR: AtomicU32 = AtomicU32::new(0);
+    let number = NAMED_SO_FAR.fetch_add(1, Ordering::Relaxed);
+    format!("{}-{number}.sock", process::id())
+}
+
 pub fn is_installed() -> bool {
     program().is_some()
 }
@@ -108,6 +115,11 @@ pub fn data_name(prefix_directory: Option<&Path>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn accounts_side_by_side_never_share_a_socket() {
+        assert_ne!(unused_socket_name(), unused_socket_name());
+    }
 
     #[test]
     fn each_prefix_keeps_its_own_web_sign_in() {

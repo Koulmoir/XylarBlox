@@ -125,10 +125,25 @@ pub fn verify(runtime: Runtime, progress: &Progress) -> anyhow::Result<bool> {
         return Ok(false);
     }
     progress.step(tr("Checking runtime files…"));
-    let engine = repair_engine(runtime, progress)?;
+    let engine = repair_engine(runtime, progress);
     progress.ensure_not_cancelled()?;
     let apk = runtime == Runtime::Android && android::roblox::repair(progress)?;
-    Ok(engine || apk)
+    Ok(engine? || apk)
+}
+
+pub fn repair_before_launch(runtime: Runtime, progress: &Progress) -> anyhow::Result<()> {
+    launch_anyway_unless_cancelled(verify(runtime, progress), progress)
+}
+
+fn launch_anyway_unless_cancelled(
+    repaired: anyhow::Result<bool>,
+    progress: &Progress,
+) -> anyhow::Result<()> {
+    progress.ensure_not_cancelled()?;
+    if let Err(error) = repaired {
+        eprintln!("Automatic repair didn't finish, so XylarBlox plays without it: {error:#}");
+    }
+    Ok(())
 }
 
 pub fn repair_runtime(state: &AppState, runtime: Runtime) {
@@ -147,4 +162,20 @@ pub fn repair_runtime(state: &AppState, runtime: Runtime) {
             });
         },
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use anyhow::anyhow;
+
+    #[test]
+    fn a_failed_repair_never_stops_the_game_but_cancelling_does() {
+        for repaired in [Ok(true), Err(anyhow!("offline"))] {
+            assert!(launch_anyway_unless_cancelled(repaired, &Progress::unseen(false)).is_ok());
+        }
+        for repaired in [Ok(true), Err(anyhow!("offline"))] {
+            assert!(launch_anyway_unless_cancelled(repaired, &Progress::unseen(true)).is_err());
+        }
+    }
 }

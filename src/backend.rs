@@ -649,7 +649,7 @@ fn start_playing(state: &AppState, destination: Destination) {
         move |progress| {
             let update_check = roblox::start_update_check(Client::Player, installed.as_ref());
             if auto_repair {
-                maintenance::verify(Runtime::Rosemary, progress)?;
+                maintenance::repair_before_launch(Runtime::Rosemary, progress)?;
             }
             if should_install_xylarblox_rosemary
                 && xylarblox_rosemary::installed_version().is_none()
@@ -704,7 +704,7 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
         move |progress| {
             let update_check = roblox::start_update_check(Client::Studio, installed.as_ref());
             if auto_repair {
-                maintenance::verify(Runtime::Rosemary, progress)?;
+                maintenance::repair_before_launch(Runtime::Rosemary, progress)?;
             }
             if should_install_xylarblox_rosemary
                 && xylarblox_rosemary::installed_version().is_none()
