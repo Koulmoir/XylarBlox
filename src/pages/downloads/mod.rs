@@ -139,6 +139,7 @@ pub fn downloads_page(state: &AppState) -> gtk::Widget {
     );
     gtk::ScrolledWindow::builder()
         .hscrollbar_policy(gtk::PolicyType::Never)
+        .css_classes(["downloads-workspace"])
         .child(&content)
         .build()
         .upcast()

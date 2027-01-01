@@ -156,14 +156,6 @@ impl ServerHistory {
             .map(|game| game.name.as_str())
             .filter(|name| !name.is_empty())
     }
-
-    pub fn job_ids_in(&self, place_id: u64) -> Vec<String> {
-        self.0
-            .iter()
-            .filter(|game| game.place_id == place_id)
-            .flat_map(|game| game.servers.iter().map(|server| server.job_id.clone()))
-            .collect()
-    }
 }
 
 fn without_oldest_unpinned(games: Vec<PlayedGame>) -> Vec<PlayedGame> {

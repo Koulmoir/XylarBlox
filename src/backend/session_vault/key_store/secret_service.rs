@@ -40,6 +40,36 @@ pub fn load_or_create(new_key: impl Fn() -> anyhow::Result<Key>) -> anyhow::Resu
     }
 }
 
+pub fn read_unlocked(attributes: HashMap<&str, &str>) -> anyhow::Result<Option<Vec<u8>>> {
+    let keyring = Keyring::open()?;
+    let result = (|| {
+        let (unlocked, _): (Vec<ObjectPath>, Vec<ObjectPath>) = keyring
+            .ask_service("SearchItems", &(attributes,).to_variant())?
+            .get()
+            .context("the keyring answered in an unknown way")?;
+        let Some(item) = unlocked.first() else {
+            return Ok(None);
+        };
+        let answer = call(
+            &keyring.bus,
+            item.as_str(),
+            ITEM,
+            "GetSecret",
+            Some(&(&keyring.session,).to_variant()),
+        )?;
+        let ((_, _, value, _),): (Secret,) = answer.get().context("the keyring gave no value")?;
+        Ok(Some(value))
+    })();
+    let _ = call(
+        &keyring.bus,
+        keyring.session.as_str(),
+        "org.freedesktop.Secret.Session",
+        "Close",
+        None,
+    );
+    result
+}
+
 struct Keyring {
     bus: gio::DBusConnection,
     session: ObjectPath,

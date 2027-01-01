@@ -54,10 +54,10 @@ struct PresetRow {
 
 impl PresetRow {
     fn new(state: &AppState, GamescopePreset { name, values }: GamescopePreset) -> Self {
-        let in_use = gtk::Image::from_icon_name("object-select-symbolic");
+        let in_use = gtk::Image::from_icon_name("xb-check-symbolic");
         in_use.set_tooltip_text(Some(tr("In use")));
         let remove_button = gtk::Button::builder()
-            .icon_name("user-trash-symbolic")
+            .icon_name("xb-trash-2-symbolic")
             .tooltip_text(tr("Remove this preset"))
             .valign(gtk::Align::Center)
             .css_classes(["flat"])

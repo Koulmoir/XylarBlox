@@ -67,7 +67,7 @@ impl Sections<'_> {
     }
 }
 
-pub fn settings_page(state: &AppState) -> gtk::Widget {
+pub fn settings_page(state: &AppState) -> crate::shell::Settings {
     let mut sections = Sections {
         state,
         stack: adw::ViewStack::new(),
@@ -76,55 +76,47 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
     sections.add(
         "general",
         tr("General"),
-        "preferences-system-symbolic",
+        "xb-settings-symbolic",
         general_section,
+    );
+    #[cfg(target_os = "linux")]
+    sections.add(
+        "accounts",
+        tr("Accounts"),
+        "system-users-symbolic",
+        super::account::accounts_section,
     );
     #[cfg(target_os = "linux")]
     sections.add(
         "maintenance",
         tr("Maintenance"),
-        "applications-utilities-symbolic",
+        "xb-briefcase-business-symbolic",
         super::maintenance::section,
     );
     sections.add(
         "privacy",
         tr("Privacy"),
-        "security-high-symbolic",
+        "xb-shield-check-symbolic",
         privacy_section,
     );
     sections.add_for_experts(
         "roblox",
         "Roblox",
-        "video-display-symbolic",
+        "xb-monitor-symbolic",
         roblox_settings_section,
     );
     #[cfg(target_os = "linux")]
-    sections.add(
-        "mods",
-        tr("Mods"),
-        "application-x-addon-symbolic",
-        mods_section,
-    );
+    sections.add("mods", tr("Mods"), "xb-puzzle-symbolic", mods_section);
     #[cfg(not(target_os = "linux"))]
-    sections.add_for_rosemary(
-        "mods",
-        tr("Mods"),
-        "application-x-addon-symbolic",
-        mods_section,
-    );
+    sections.add_for_rosemary("mods", tr("Mods"), "xb-puzzle-symbolic", mods_section);
     #[cfg(target_os = "linux")]
-    sections.add_for_rosemary("vr", "VR", "input-gaming-symbolic", vr_section);
-    sections.add(
-        "studio",
-        "Studio",
-        "applications-engineering-symbolic",
-        studio_section,
-    );
+    sections.add_for_rosemary("vr", "VR", "xb-gamepad-2-symbolic", vr_section);
+    sections.add("studio", "Studio", "xb-wrench-symbolic", studio_section);
     if !is_running_in_flatpak() {
         sections.add(
             "integration",
             tr("Integration"),
-            "view-app-grid-symbolic",
+            "xb-layout-grid-symbolic",
             integration_section,
         );
     }
@@ -132,13 +124,13 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
     sections.add_for_rosemary(
         "experimental",
         tr("Experimental Features"),
-        "applications-science-symbolic",
+        "xb-flask-conical-symbolic",
         experimental_section,
     );
     sections.add_for_experts(
         "advanced",
         tr("Advanced"),
-        "preferences-other-symbolic",
+        "xb-sliders-vertical-symbolic",
         advanced_section,
     );
 

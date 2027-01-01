@@ -50,6 +50,7 @@ pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
                     switch.set_subtitle(tr(match state.runtime() {
                         Runtime::Rosemary => PURPOSE,
                         Runtime::Android => PURPOSE_ON_ANDROID,
+                        Runtime::Yx => "Not available in yx experimental mode",
                     }))
                 }
             ),

@@ -5,7 +5,7 @@ use crate::localization::tr;
 mod system_report;
 
 use super::background::run_task;
-use crate::state::{AppState, settings_path};
+use crate::state::{AppState, LOCAL_ACCOUNT_FIELDS, settings_path};
 use anyhow::Context;
 use archive::Archive;
 use gtk::{gio, glib};
@@ -83,7 +83,7 @@ fn settings_without_secrets() -> String {
     let Ok(mut settings) = toml::from_str::<toml::Table>(&settings) else {
         return String::new();
     };
-    for secret in SECRET_SETTINGS {
+    for secret in SECRET_SETTINGS.into_iter().chain(LOCAL_ACCOUNT_FIELDS) {
         settings.remove(secret);
     }
     toml::to_string_pretty(&settings).unwrap_or_default()

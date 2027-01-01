@@ -75,11 +75,14 @@ fn what_it_works_with(state: &AppState) -> &'static str {
     match state.runtime() {
         Runtime::Rosemary => tr("Works with the Metal renderer"),
         Runtime::Android => tr("Works with Vulkan"),
+        Runtime::Yx => tr("Not available in yx experimental mode"),
     }
 }
 
 fn problem(state: &AppState) -> Option<&'static str> {
-    if !backend::vkintox_is_installed() {
+    if state.runtime() == Runtime::Yx {
+        Some(tr("Not available in yx experimental mode"))
+    } else if !backend::vkintox_is_installed() {
         Some(tr("Install VKIntox and the SweetFX shader package first"))
     } else if state.runtime() == Runtime::Android {
         (state.android_graphics() == AndroidGraphics::OpenGlEs)

@@ -12,7 +12,7 @@ const ACTIONS: &str = "game";
 
 pub fn game_menu_button(state: &AppState, game: &PlayedGame) -> gtk::MenuButton {
     let button = gtk::MenuButton::builder()
-        .icon_name("view-more-symbolic")
+        .icon_name("xb-ellipsis-symbolic")
         .tooltip_text(tr("More"))
         .valign(gtk::Align::Center)
         .build();

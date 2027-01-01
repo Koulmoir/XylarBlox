@@ -1,4 +1,4 @@
-use crate::backend::video_themes::{VIDEO_EXTENSIONS, presets};
+use crate::backend::video_themes::{VIDEO_EXTENSIONS, fetch, presets};
 use crate::components::{file_row::dialog_for, video_backdrop::reason_for_failure};
 use crate::localization::tr;
 use crate::state::{AppState, Theme};
@@ -47,9 +47,9 @@ pub fn theme_row(state: &AppState) -> adw::ComboRow {
         .title(tr("App theme"))
         .use_markup(false)
         .build();
-    let add = button("list-add-symbolic", tr("Add video theme"));
+    let add = button("xb-plus-symbolic", tr("Add video theme"));
     add.add_css_class("video-preset-add");
-    let remove = button("user-trash-symbolic", tr("Remove this preset"));
+    let remove = button("xb-trash-2-symbolic", tr("Remove this preset"));
     row.add_suffix(&remove);
     row.add_suffix(&add);
     for button in [&add, &remove] {
@@ -154,6 +154,9 @@ pub fn theme_row(state: &AppState) -> adw::ComboRow {
                     presets::select(&state, file);
                 } else {
                     state.set_theme(theme);
+                    if theme.wallpaper().is_some() && state.theme_video().is_empty() {
+                        fetch(&state, false);
+                    }
                 }
             }
         }

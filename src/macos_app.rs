@@ -71,26 +71,27 @@ pub fn run() -> glib::ExitCode {
         }
         let provider = crate::theme::install();
         state.follow_properties(&["theme", "app-font"], move |state| {
-            crate::theme::apply(&provider, state.theme(), state.app_font())
+            crate::theme::apply(&provider, state.theme(), state.app_font(), "")
         });
         let pages = adw::ViewStack::new();
         pages.add_titled_with_icon(
             &crate::pages::home::home_page(&state),
             Some("home"),
             "Home",
-            "go-home-symbolic",
+            "xb-house-symbolic",
         );
         pages.add_titled_with_icon(
             &crate::pages::servers::servers_page(&state),
             Some("servers"),
             "Servers",
-            "network-server-symbolic",
+            "xb-server-symbolic",
         );
+        let settings = crate::pages::settings::settings_page(&state);
         pages.add_titled_with_icon(
-            &crate::pages::settings::settings_page(&state),
+            &settings.content,
             Some("settings"),
             "Settings",
-            "emblem-system-symbolic",
+            "xb-settings-symbolic",
         );
         pages.connect_visible_child_notify(|pages| {
             if let Some(page) = pages.visible_child() {
@@ -98,13 +99,12 @@ pub fn run() -> glib::ExitCode {
             }
         });
         let toolbar = adw::ToolbarView::new();
-        toolbar.add_top_bar(&crate::shell::navigation(&pages, &state));
-        toolbar.set_content(Some(&pages));
+        crate::shell::layout(&toolbar, &pages, &settings, &pages);
         let window = adw::ApplicationWindow::builder()
             .application(app)
             .title("XylarBlox")
-            .default_width(800)
-            .default_height(600)
+            .default_width(920)
+            .default_height(720)
             .content(&crate::shell::surface(&toolbar, &state))
             .build();
         state.connect_error_message_notify(glib::clone!(

@@ -48,7 +48,7 @@ fn add_row(
 ) -> adw::EntryRow {
     let ignored_icon = ignored_flag_icon();
     let remove_button = gtk::Button::builder()
-        .icon_name("user-trash-symbolic")
+        .icon_name("xb-trash-2-symbolic")
         .tooltip_text(tr("Delete flag"))
         .css_classes(["flat"])
         .valign(gtk::Align::Center)

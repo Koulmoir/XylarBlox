@@ -51,7 +51,7 @@ impl FlagsFor {
 }
 
 pub fn custom_flags_group(state: &AppState, flags_for: FlagsFor) -> adw::PreferencesGroup {
-    let add_button = header_button(tr("New flag"), Some("list-add-symbolic"), None);
+    let add_button = header_button(tr("New flag"), Some("xb-plus-symbolic"), None);
     let import_button = header_button(tr("Load flags from JSON"), None, Some(tr("Import")));
     let export_button = header_button(tr("Share flags as JSON"), None, Some(tr("Export")));
 

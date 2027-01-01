@@ -9,7 +9,10 @@ pub enum Cleanup {
         clears_traces: bool,
         signs_out: bool,
     },
-    OfAndroid,
+    OfAndroid {
+        profile: PathBuf,
+        primary: bool,
+    },
 }
 
 impl Cleanup {
@@ -27,9 +30,18 @@ impl Cleanup {
     }
 
     pub fn wanted_on_android(state: &AppState) -> Option<Self> {
-        state
-            .clear_traces_after_playing()
-            .then_some(Self::OfAndroid)
+        Self::wanted_for_android_account(state, &state.android_account(), true)
+    }
+
+    pub fn wanted_for_android_account(
+        state: &AppState,
+        account: &str,
+        primary: bool,
+    ) -> Option<Self> {
+        state.clear_traces_after_playing().then(|| Self::OfAndroid {
+            profile: android::profile_directory(account),
+            primary,
+        })
     }
 
     fn of(state: &AppState, prefix_directory: PathBuf, log_file: PathBuf) -> Option<Self> {
@@ -57,7 +69,7 @@ impl Cleanup {
                 }
                 clears_traces.then(|| cache::remove_traces(prefix_directory, log_file))
             }
-            Self::OfAndroid => Some(android::remove_traces()),
+            Self::OfAndroid { profile, primary } => Some(android::remove_traces(profile, *primary)),
         };
         if let Some(Err(error)) = traces {
             failures.push(format!("{error:#}"));

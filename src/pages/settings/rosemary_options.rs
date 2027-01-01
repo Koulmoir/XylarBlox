@@ -53,7 +53,7 @@ pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&gpu_row);
     group.add(&presentation_mode_row);
     group.add(&swap_interval_row);
-    let (presets, custom) = frame_rate_rows(state);
+    let (presets, custom) = frame_rate_rows(state, &[]);
     group.add(&presets);
     group.add(&custom);
     group.add(&refresh_rate_row(state));

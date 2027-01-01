@@ -94,6 +94,47 @@ pub fn general_section(state: &AppState) -> gtk::Box {
         &android_runtime_group(state),
         state,
     );
+    #[cfg(target_os = "linux")]
+    {
+        let yx = adw::PreferencesGroup::builder()
+            .title("yx")
+            .description(tr("Experimental runtime by yx (usbstarzz-ux), a member of the XylarBlox team. Some Rosemary settings are not supported yet."))
+            .build();
+        yx.add(&choice_row::<crate::state::Renderer>(
+            state,
+            "renderer",
+            tr("Renderer"),
+        ));
+        let memory = super::bound_rows::number_row(
+            state,
+            "video-memory-mb",
+            tr("Video memory limit (MiB; 0 = automatic)"),
+            0..=65536,
+            256,
+        );
+        yx.add(&memory);
+        let (fps, custom_fps) = super::roblox_settings::frame_rate_rows(
+            state,
+            &[(
+                crate::fps::YX_UNLOCKED_FRAME_RATE,
+                crate::localization::translatable("Unlimited (9999 FPS)"),
+            )],
+        );
+        yx.add(&fps);
+        yx.add(&custom_fps);
+        let render_scale = super::bound_rows::number_row(
+            state,
+            "yx-render-scale",
+            tr("Render scale (%)"),
+            50..=100,
+            5,
+        );
+        render_scale.set_subtitle(tr(
+            "Wayland only. Lower values reduce the number of pixels drawn. Applies on the next launch.",
+        ));
+        yx.add(&render_scale);
+        add_for(Runtime::Yx, &section, &yx, state);
+    }
     section.append(&performance);
     #[cfg(target_os = "windows")]
     section.append(&windows_checkup_group(state));

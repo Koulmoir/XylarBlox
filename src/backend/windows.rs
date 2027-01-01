@@ -42,7 +42,6 @@ mod power_plan;
 mod process;
 #[path = "windows/process_tuning.rs"]
 mod process_tuning;
-mod regions;
 #[path = "windows/registry.rs"]
 mod registry;
 mod req_agent;
@@ -80,7 +79,6 @@ pub use server_history::{
 pub use session::{leave, stop};
 pub use updates::{check as check_for_updates, open_release_page as install_update};
 
-pub const ROVALRA_IS_ENABLED: bool = false;
 pub const ROBLOX_ENDS_WITH_XYLARBLOX: bool = false;
 
 use crate::localization::{tr, tr_format};

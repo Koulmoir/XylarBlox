@@ -8,6 +8,21 @@ use std::path::Path;
 
 const SYSTEMD_KEY_FILE: &str = "key.credential";
 
+pub fn android_identity(profile: &Path) -> Option<String> {
+    let profile = profile.to_str()?;
+    let value = secret_service::read_unlocked(
+        [
+            ("xdg:schema", "org.cordial.Session"),
+            ("application", "cordial"),
+            ("profile", profile),
+            ("store", "identity"),
+        ]
+        .into(),
+    )
+    .ok()??;
+    String::from_utf8(value).ok()
+}
+
 pub fn load_or_create(folder: &Path, something_is_sealed: bool) -> anyhow::Result<Key> {
     let systemd_key_file = folder.join(SYSTEMD_KEY_FILE);
     if systemd_key_file.exists() {

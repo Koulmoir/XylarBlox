@@ -76,7 +76,6 @@ Most of these work on both systems. The ones marked *Linux* need Rosemary or Lin
 - Opens Roblox links from your browser, and place files from your file manager (*Linux*)
 - Search a game from Home, paste a link, or jump back into a recent one (*Linux*)
 - Recent servers, with one click to go back
-- Choose the region of your servers. [RoValra](https://github.com/NotValra/RoValra) finds them: it learns the game and the region, never your account
 - Several accounts, each with its own sign-in and files, side by side if you like (*Linux*)
 - Controllers: see which ones are connected, give Roblox access to them and set a deadzone for sticks that drift (*Linux*)
 - VR through OpenXR (*Linux*)

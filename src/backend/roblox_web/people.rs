@@ -131,6 +131,25 @@ pub fn load(session: &Session) -> anyhow::Result<RobloxPeople> {
     })
 }
 
+pub fn authenticated_name(session: &Session) -> anyhow::Result<String> {
+    let user: User = get(Some(session), "users", "v1/users/authenticated")?;
+    Ok(user.name)
+}
+
+pub fn headshot_for_username(username: &str) -> anyhow::Result<Option<String>> {
+    let users: Listing<User> = post(
+        None,
+        "users",
+        "v1/usernames/users",
+        &json!({ "usernames": [username], "excludeBannedUsers": true }),
+    )?;
+    let user = users
+        .data
+        .into_iter()
+        .find(|user| user.name.eq_ignore_ascii_case(username));
+    Ok(user.and_then(|user| thumbnails::urls(Thumbnail::Headshot, &[user.id]).remove(&user.id)))
+}
+
 pub fn search(session: &Session, my_id: u64, text: &str) -> anyhow::Result<Vec<Person>> {
     let found: Listing<User> = get(
         None,

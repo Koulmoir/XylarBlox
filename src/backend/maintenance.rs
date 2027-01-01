@@ -30,6 +30,7 @@ pub fn managed(runtime: Runtime) -> bool {
     match runtime {
         Runtime::Rosemary => !rosemary::is_compiled_on_this_computer(),
         Runtime::Android => engine::local_directory().is_none(),
+        Runtime::Yx => false,
     }
 }
 
@@ -37,6 +38,7 @@ pub fn fixed(runtime: Runtime) -> bool {
     match runtime {
         Runtime::Rosemary => rosemary::fixed(),
         Runtime::Android => engine::fixed(),
+        Runtime::Yx => false,
     }
 }
 
@@ -50,6 +52,7 @@ fn releases(runtime: Runtime) -> anyhow::Result<Vec<Build>> {
             .into_iter()
             .map(Build::Android)
             .collect(),
+        Runtime::Yx => Vec::new(),
     };
     ensure!(!list.is_empty(), "{}", tr("No compatible release found."));
     Ok(list)
@@ -94,6 +97,7 @@ pub fn install_build(state: &AppState, build: Build, pin: bool) {
             match runtime {
                 Runtime::Rosemary => state.set_newer_xylarblox_rosemary(""),
                 Runtime::Android => android::forget_update_check(state),
+                Runtime::Yx => {}
             }
             refresh(state);
             state.set_maintenance_result(tr("Runtime installed."));
@@ -108,6 +112,7 @@ fn repair_engine(runtime: Runtime, progress: &Progress) -> anyhow::Result<bool> 
     let root = match runtime {
         Runtime::Rosemary => paths::xylarblox_rosemary_directory(&version),
         Runtime::Android => engine::directory(),
+        Runtime::Yx => return Ok(false),
     };
     if integrity::intact(&root, &version) {
         return Ok(false);

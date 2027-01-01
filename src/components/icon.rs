@@ -4,6 +4,15 @@ use gtk::gdk;
 use gtk::glib;
 use gtk::prelude::*;
 
+pub fn register() {
+    let Some(display) = gdk::Display::default() else {
+        return;
+    };
+    gtk::gio::resources_register_include!("lucide.gresource")
+        .expect("register the bundled Lucide icons");
+    gtk::IconTheme::for_display(&display).add_resource_path("/org/xylarblox/XylarBlox/icons");
+}
+
 pub fn app_icon_texture(client: Client) -> Result<gdk::Texture, glib::Error> {
     let png = match client {
         Client::Player => APP_ICON_PNG,

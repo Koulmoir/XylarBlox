@@ -183,6 +183,7 @@ pub struct ThemeProvider {
 }
 
 pub fn install() -> std::rc::Rc<ThemeProvider> {
+    crate::components::icon::register();
     let provider = std::rc::Rc::new(ThemeProvider {
         css: gtk::CssProvider::new(),
         selected: std::cell::RefCell::default(),
@@ -258,6 +259,7 @@ fn load(provider: &ThemeProvider, selection: &Selection) {
     css.push_str(include_str!("styles/window_controls.css"));
     #[cfg(target_os = "linux")]
     css.push_str(include_str!("styles/roblox_splash.css"));
+    css.push_str(include_str!("styles/launcher.css"));
     provider.css.load_from_string(&css);
 }
 

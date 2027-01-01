@@ -1,7 +1,7 @@
 use super::account::{self, COOKIES_INSIDE_USER, USERS_INSIDE_PREFIX};
-use super::{paths, prefix, session_vault, web_window};
+use super::{android, paths, prefix, roblox_settings, session_vault, web_window, yx};
 use crate::localization::tr;
-use crate::state::{AppState, MAIN_ACCOUNT};
+use crate::state::{AppState, Choice, MAIN_ACCOUNT, Runtime};
 use anyhow::Context;
 use gtk::prelude::*;
 use std::fs;
@@ -10,9 +10,86 @@ use std::path::{Path, PathBuf};
 const LONGEST_NAME: usize = 32;
 
 pub fn names(state: &AppState) -> Vec<String> {
+    names_for(state, state.runtime())
+}
+
+pub fn names_for(state: &AppState, runtime: Runtime) -> Vec<String> {
     let mut names = vec![MAIN_ACCOUNT.to_owned()];
-    names.extend(state.other_accounts());
+    names.extend(other_names(state, runtime));
     names
+}
+
+pub fn current(state: &AppState) -> String {
+    let name = match state.runtime() {
+        Runtime::Rosemary => state.account(),
+        Runtime::Android => state.android_account(),
+        Runtime::Yx => state.yx_account(),
+    };
+    if name.is_empty() {
+        MAIN_ACCOUNT.to_owned()
+    } else {
+        name
+    }
+}
+
+fn other_names(state: &AppState, runtime: Runtime) -> Vec<String> {
+    match runtime {
+        Runtime::Rosemary => state.other_accounts(),
+        Runtime::Android => state.other_android_accounts(),
+        Runtime::Yx => state.other_yx_accounts(),
+    }
+}
+
+fn set_other_names(state: &AppState, names: Vec<String>) {
+    match state.runtime() {
+        Runtime::Rosemary => state.set_other_accounts(names),
+        Runtime::Android => state.set_other_android_accounts(names),
+        Runtime::Yx => state.set_other_yx_accounts(names),
+    }
+}
+
+pub fn profile_slug(name: &str) -> String {
+    format!("profile-{}", web_window::data_name(Some(Path::new(name))))
+}
+
+pub fn is_main_profile(name: &str) -> bool {
+    name.is_empty() || name == MAIN_ACCOUNT
+}
+
+fn username_key(runtime: Runtime, profile: &str) -> String {
+    format!("{}:{}", runtime.label(), profile)
+}
+
+pub fn username(state: &AppState, profile: &str) -> Option<String> {
+    state
+        .profile_usernames()
+        .0
+        .get(&username_key(state.runtime(), profile))
+        .cloned()
+}
+
+pub fn set_username(state: &AppState, profile: &str, username: &str) {
+    let name = username.trim().trim_start_matches('@');
+    if name.len() > 20
+        || !name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+    {
+        state.report_error(tr(
+            "Enter a Roblox username using letters, numbers or underscores.",
+        ));
+        return;
+    }
+    let key = username_key(state.runtime(), profile);
+    let mut usernames = state.profile_usernames();
+    if name.is_empty() {
+        usernames.0.remove(&key);
+    } else {
+        usernames.0.insert(key, name.to_owned());
+    }
+    if usernames != state.profile_usernames() {
+        state.set_profile_usernames(usernames);
+    }
 }
 
 pub fn add(state: &AppState, name: &str) {
@@ -30,23 +107,36 @@ pub fn add(state: &AppState, name: &str) {
         state.report_error(&format!("There's already an account called {name}."));
         return;
     }
-    let mut others = state.other_accounts();
+    let mut others = other_names(state, state.runtime());
     others.push(name.to_owned());
-    state.set_other_accounts(others);
+    set_other_names(state, others);
     switch_to(state, name);
 }
 
 pub fn switch_to(state: &AppState, name: &str) {
-    let current = state.account();
-    if current == name || !can_change(state) {
+    let current = current(state);
+    if current == name || !names(state).iter().any(|known| known == name) || !can_change(state) {
         return;
     }
+    match state.runtime() {
+        Runtime::Android => state.set_android_account(name),
+        Runtime::Yx => state.set_yx_account(name),
+        Runtime::Rosemary => {
+            switch_rosemary(state, &current, name);
+            return;
+        }
+    }
+    refresh_sign_in(state);
+    roblox_settings::refresh(state);
+}
+
+fn switch_rosemary(state: &AppState, current: &str, name: &str) {
     let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
         return;
     };
     match swap(
         &prefix_directory,
-        &parked_directory(&prefix_directory, &current),
+        &parked_directory(&prefix_directory, current),
         &parked_directory(&prefix_directory, name),
     ) {
         Ok(()) => {
@@ -61,18 +151,31 @@ pub fn switch_to(state: &AppState, name: &str) {
 }
 
 pub fn remove_current(state: &AppState) {
-    let current = state.account();
+    let current = current(state);
     if current == MAIN_ACCOUNT || !can_change(state) {
         return;
     }
-    switch_to(state, MAIN_ACCOUNT);
-    if state.account() != MAIN_ACCOUNT {
+    let result = match state.runtime() {
+        Runtime::Android => android::remove_profile(&current),
+        Runtime::Yx => super::download::remove_directory_if_present(&yx::profile_root(&current)),
+        Runtime::Rosemary => Ok(()),
+    };
+    if let Err(error) = result {
+        state.report_error(&format!("Removing the account failed: {error:#}"));
         return;
     }
-    let mut others = state.other_accounts();
+    switch_to(state, MAIN_ACCOUNT);
+    if self::current(state) != MAIN_ACCOUNT {
+        return;
+    }
+    let mut others = other_names(state, state.runtime());
     others.retain(|name| *name != current);
-    state.set_other_accounts(others);
+    set_other_names(state, others);
+    set_username(state, &current, "");
 
+    if state.runtime() != Runtime::Rosemary {
+        return;
+    }
     let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
         return;
     };
@@ -90,8 +193,10 @@ pub fn remove_current(state: &AppState) {
 }
 
 pub fn directory_beside(state: &AppState, name: &str) -> Option<PathBuf> {
-    let is_another_account =
-        name != state.account() && names(state).iter().any(|known| known == name);
+    let is_another_account = name != state.account()
+        && names_for(state, Runtime::Rosemary)
+            .iter()
+            .any(|known| known == name);
     prefix::directory_for(&state.prefix())
         .filter(|_| is_another_account)
         .map(|prefix_directory| parked_directory(&prefix_directory, name))
@@ -101,7 +206,7 @@ pub fn session_directories(state: &AppState) -> Vec<PathBuf> {
     let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
         return Vec::new();
     };
-    let parked = names(state)
+    let parked = names_for(state, Runtime::Rosemary)
         .into_iter()
         .filter(|name| *name != state.account())
         .map(|name| parked_directory(&prefix_directory, &name));
@@ -115,7 +220,7 @@ fn can_change(state: &AppState) -> bool {
         state.report_error(tr("Quit Roblox before you change accounts."));
         return false;
     }
-    if prefix::directory_for(&state.prefix()).is_none() {
+    if state.runtime() == Runtime::Rosemary && prefix::directory_for(&state.prefix()).is_none() {
         state.report_error(tr("Accounts only work with the prefix XylarBlox manages."));
         return false;
     }
@@ -237,21 +342,67 @@ mod tests {
     }
 
     #[test]
+    fn android_and_yx_can_add_and_select_five_profiles_independently() {
+        let state: AppState = gtk::glib::Object::new();
+        state.set_account("Rosemary profile");
+        for runtime in [Runtime::Android, Runtime::Yx] {
+            state.set_runtime(runtime);
+            assert_eq!(names(&state), [MAIN_ACCOUNT]);
+            for index in 1..=5 {
+                let name = format!("Profile {index}");
+                add(&state, &name);
+                assert_eq!(current(&state), name);
+            }
+            assert_eq!(names(&state).len(), 6);
+            switch_to(&state, "Profile 2");
+            assert_eq!(current(&state), "Profile 2");
+            switch_to(&state, "Unlisted");
+            assert_eq!(current(&state), "Profile 2");
+        }
+        state.set_runtime(Runtime::Android);
+        assert_eq!(current(&state), "Profile 2");
+        assert_eq!(state.account(), "Rosemary profile");
+    }
+
+    #[test]
+    fn usernames_belong_to_the_profile_and_its_runtime() {
+        let state: AppState = gtk::glib::Object::new();
+        state.set_runtime(Runtime::Android);
+        set_username(&state, MAIN_ACCOUNT, "@First_player");
+        state.set_runtime(Runtime::Yx);
+        assert_eq!(username(&state, MAIN_ACCOUNT), None);
+        set_username(&state, MAIN_ACCOUNT, "Other_player");
+        assert_eq!(
+            username(&state, MAIN_ACCOUNT).as_deref(),
+            Some("Other_player")
+        );
+        state.set_runtime(Runtime::Android);
+        assert_eq!(
+            username(&state, MAIN_ACCOUNT).as_deref(),
+            Some("First_player")
+        );
+    }
+
+    #[test]
     fn each_account_keeps_its_own_session() {
-        let root = std::env::temp_dir().join(format!("xylarblox-swap-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
-        let [prefix, first, second] = ["prefix", "first", "second"].map(|name| root.join(name));
+        let root = tempfile::tempdir().unwrap();
+        let prefix = root.path().join("prefix");
+        let names = ["main", "first", "second", "third", "fourth", "fifth"];
+        let profiles = names.map(|name| root.path().join(name));
 
-        sign_in(&prefix, "one");
-        swap(&prefix, &first, &second).unwrap();
-        assert_eq!(session(&prefix), None);
+        sign_in(&prefix, names[0]);
+        for index in 1..names.len() {
+            swap(&prefix, &profiles[index - 1], &profiles[index]).unwrap();
+            assert_eq!(session(&prefix), None);
+            sign_in(&prefix, names[index]);
+        }
 
-        sign_in(&prefix, "two");
-        swap(&prefix, &second, &first).unwrap();
-        assert_eq!(session(&prefix).as_deref(), Some("one"));
-        assert_eq!(session(&second).as_deref(), Some("two"));
-
-        fs::remove_dir_all(&root).unwrap();
+        let mut current = names.len() - 1;
+        for (index, arriving) in profiles.iter().enumerate() {
+            swap(&prefix, &profiles[current], arriving).unwrap();
+            assert_eq!(session(&prefix).as_deref(), Some(names[index]));
+            current = index;
+        }
     }
 
     #[test]

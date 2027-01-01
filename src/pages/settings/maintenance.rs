@@ -142,6 +142,21 @@ fn runtime_row(state: &AppState, runtime: Runtime) -> adw::ActionRow {
         .title(runtime.label())
         .use_markup(false)
         .build();
+    if runtime == Runtime::Yx {
+        row.set_subtitle(tr("Experimental runtime from XylarBloxHQ"));
+        let update = action(tr("Install or update yx"));
+        update.connect_clicked(glib::clone!(
+            #[weak]
+            state,
+            move |_| {
+                state.set_maintenance_result("");
+                backend::update_yx_runtime(&state);
+            }
+        ));
+        row.add_suffix(&update);
+        idle_only(state, &row);
+        return row;
+    }
     if !backend::runtime_managed(runtime) {
         row.set_subtitle(tr("Managed externally"));
         return row;

@@ -4,10 +4,10 @@ use gtk::subclass::prelude::*;
 use gtk::{glib, graphene};
 use std::cell::{Cell, OnceCell};
 
-fn framing(width: f32, position: f64) -> (f32, f32) {
-    let travel = (width * 0.045).min(60.0);
+fn framing(height: f32, position: f64) -> (f32, f32) {
+    let travel = (height * 0.045).min(60.0);
     let offset = position.clamp(0.0, 1.0) as f32 * travel;
-    (1.0 + travel / width.max(1.0), offset)
+    (1.0 + travel / height.max(1.0), offset)
 }
 
 mod imp {
@@ -44,11 +44,8 @@ mod imp {
                 return;
             };
             let (width, height) = (self.obj().width() as f32, self.obj().height() as f32);
-            let (scale, offset) = framing(width, self.position.get());
-            snapshot.translate(&graphene::Point::new(
-                -offset,
-                -(scale - 1.0) * height / 2.0,
-            ));
+            let (scale, offset) = framing(height, self.position.get());
+            snapshot.translate(&graphene::Point::new(-(scale - 1.0) * width / 2.0, -offset));
             snapshot.scale(scale, scale);
             self.obj().snapshot_child(content, snapshot);
             let dim = self.position.get().clamp(0.0, 1.0) as f32 * 0.17;
@@ -95,11 +92,11 @@ pub fn drifting_with_the_pages(content: &impl IsA<gtk::Widget>, state: &AppState
 mod tests {
     #[test]
     fn drift_keeps_the_window_covered() {
-        for width in [320.0, 1024.0, 1920.0, 3840.0] {
+        for height in [320.0, 720.0, 1080.0, 2160.0] {
             for position in [-0.1, 0.0, 0.5, 1.0, 1.1] {
-                let (scale, x) = super::framing(width, position);
-                assert!((0.0..=60.0).contains(&x));
-                assert!(width * scale - x >= width - 0.001);
+                let (scale, y) = super::framing(height, position);
+                assert!((0.0..=60.0).contains(&y));
+                assert!(height * scale - y >= height - 0.001);
             }
         }
     }

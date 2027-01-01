@@ -33,14 +33,15 @@ impl Surroundings {
         match self {
             Self { chosen: false, .. } => Playback::Unloaded,
             Self {
-                roblox_running: true,
-                ..
-            } => Playback::StillPicture,
-            Self {
                 window_active: true,
                 animations: true,
                 ..
             } => Playback::Playing,
+            Self {
+                roblox_running: true,
+                window_active: false,
+                ..
+            } => Playback::StillPicture,
             _ => Playback::Paused,
         }
     }
@@ -297,7 +298,15 @@ mod tests {
             roblox_running: true,
             ..EVERYTHING_READY
         };
-        assert_eq!(playing_roblox.playback(), Playback::StillPicture);
+        assert_eq!(playing_roblox.playback(), Playback::Playing);
+        let playing_without_the_launcher = Surroundings {
+            window_active: false,
+            ..playing_roblox
+        };
+        assert_eq!(
+            playing_without_the_launcher.playback(),
+            Playback::StillPicture
+        );
         let another_theme = Surroundings {
             chosen: false,
             ..playing_roblox

@@ -1,6 +1,6 @@
 use super::background::run_task;
 use crate::localization::tr;
-use crate::state::{AppState, SavedSettings, settings_path};
+use crate::state::{AppState, LOCAL_ACCOUNT_FIELDS, SavedSettings, settings_path};
 use anyhow::ensure;
 use gio::prelude::*;
 use gtk::gio;
@@ -12,12 +12,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
 const LIMIT: u64 = 8 * 1024 * 1024;
-const PRIVATE: [&str; 4] = [
-    "account",
-    "other_accounts",
-    "playtime_seconds",
-    "encrypt_session",
-];
+const PRIVATE: [&str; 2] = ["playtime_seconds", "encrypt_session"];
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -36,7 +31,7 @@ fn checksum(value: &serde_json::Value) -> anyhow::Result<String> {
 fn portable(settings: &SavedSettings) -> anyhow::Result<serde_json::Value> {
     let mut preferences = serde_json::to_value(settings)?;
     if let Some(fields) = preferences.as_object_mut() {
-        for key in PRIVATE {
+        for key in PRIVATE.into_iter().chain(LOCAL_ACCOUNT_FIELDS) {
             fields.remove(key);
         }
     }
@@ -67,6 +62,19 @@ fn decode(bytes: &[u8], current: &SavedSettings) -> Option<SavedSettings> {
     let mut restored: SavedSettings = serde_json::from_value(backup.preferences).ok()?;
     restored.account.clone_from(&current.account);
     restored.other_accounts.clone_from(&current.other_accounts);
+    restored
+        .android_account
+        .clone_from(&current.android_account);
+    restored
+        .other_android_accounts
+        .clone_from(&current.other_android_accounts);
+    restored.yx_account.clone_from(&current.yx_account);
+    restored
+        .other_yx_accounts
+        .clone_from(&current.other_yx_accounts);
+    restored
+        .profile_usernames
+        .clone_from(&current.profile_usernames);
     restored.encrypt_session = current.encrypt_session;
     restored.playtime_seconds = current.playtime_seconds;
     Some(restored)
@@ -160,6 +168,10 @@ mod tests {
         let saved = SavedSettings {
             account: "private-account".into(),
             other_accounts: vec!["private-name".into()],
+            android_account: "private-android".into(),
+            other_android_accounts: vec!["private-android".into()],
+            yx_account: "private-yx".into(),
+            other_yx_accounts: vec!["private-yx".into()],
             android_render_scale: 92,
             gamescope_motion_blur: 80,
             language: "Italiano".into(),
@@ -169,6 +181,10 @@ mod tests {
         };
         let current = SavedSettings {
             account: "here".into(),
+            android_account: "local Android".into(),
+            other_android_accounts: vec!["local Android".into()],
+            yx_account: "local yx".into(),
+            other_yx_accounts: vec!["local yx".into()],
             encrypt_session: true,
             playtime_seconds: 321,
             ..Default::default()
@@ -177,6 +193,13 @@ mod tests {
         assert!(!String::from_utf8_lossy(&bytes).contains("private-"));
         let restored = decode(&bytes, &current).unwrap();
         assert_eq!(restored.account, "here");
+        assert_eq!(restored.android_account, current.android_account);
+        assert_eq!(
+            restored.other_android_accounts,
+            current.other_android_accounts
+        );
+        assert_eq!(restored.yx_account, current.yx_account);
+        assert_eq!(restored.other_yx_accounts, current.other_yx_accounts);
         assert!(restored.encrypt_session && restored.session_reports);
         assert_eq!(restored.playtime_seconds, 321);
         assert_eq!(restored.android_render_scale, 92);

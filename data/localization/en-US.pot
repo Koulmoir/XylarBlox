@@ -15,7 +15,15 @@ msgid "Quit Roblox first. While it's open it would write the session back."
 msgstr ""
 
 #: src/backend/account.rs
+msgid "Sign out from inside Roblox when using yx."
+msgstr ""
+
+#: src/backend/account.rs
 msgid "Signing out only works for the prefix XylarBlox manages."
+msgstr ""
+
+#: src/backend/accounts.rs
+msgid "Enter a Roblox username using letters, numbers or underscores."
 msgstr ""
 
 #: src/backend/accounts.rs
@@ -76,6 +84,10 @@ msgid "Quit Roblox before you clear its cache."
 msgstr ""
 
 #: src/backend/cache.rs
+msgid "yx cache management is not available yet."
+msgstr ""
+
+#: src/backend/cache.rs
 #: src/backend/windows/cache.rs
 msgid "Emptying the Roblox cache"
 msgstr ""
@@ -98,10 +110,6 @@ msgstr ""
 
 #: src/backend/desktop_entries.rs
 msgid "Goes straight into this Roblox game"
-msgstr ""
-
-#: src/backend/destination.rs
-msgid "Searching {region_label} for a server"
 msgstr ""
 
 #: src/backend/diagnostics.rs
@@ -293,6 +301,14 @@ msgid "The other account's sign-in couldn't be unlocked. Unlock your keyring and
 msgstr ""
 
 #: src/backend/side_windows.rs
+msgid "The runtime changed before Roblox could open."
+msgstr ""
+
+#: src/backend/side_windows.rs
+msgid "The second Roblox window couldn't start."
+msgstr ""
+
+#: src/backend/side_windows.rs
 msgid "The window playing as {account} closed by itself."
 msgstr ""
 
@@ -401,12 +417,32 @@ msgstr ""
 msgid "Extracting Rosemary {version}"
 msgstr ""
 
+#: src/backend/yx.rs
+msgid "Looking up yx runtime"
+msgstr ""
+
+#: src/backend/yx.rs
+msgid "Downloading yx runtime"
+msgstr ""
+
+#: src/backend/yx.rs
+msgid "Installing yx runtime"
+msgstr ""
+
+#: src/backend/yx.rs
+msgid "yx runtime is up to date."
+msgstr ""
+
 #: src/backend.rs
 msgid "Preparing the prefix"
 msgstr ""
 
 #: src/backend.rs
 msgid "Looking up the newest {app} release"
+msgstr ""
+
+#: src/backend.rs
+msgid "Finish signing in inside the Roblox window while multiple profiles are open."
 msgstr ""
 
 #: src/backend.rs
@@ -465,6 +501,7 @@ msgid "Copy"
 msgstr ""
 
 #: src/components/custom_ui/mod.rs
+#: src/components/navigation_rail.rs
 msgid "The page couldn't be opened: {error}"
 msgstr ""
 
@@ -517,6 +554,7 @@ msgid "Sign in again"
 msgstr ""
 
 #: src/components/custom_ui/sign_in_prompt.rs
+#: src/pages/settings/account.rs
 msgid "Sign in to Roblox"
 msgstr ""
 
@@ -566,6 +604,11 @@ msgstr ""
 msgid "Pick a folder"
 msgstr ""
 
+#: src/components/header.rs
+#: src/components/settings_search.rs
+msgid "Ctrl+F"
+msgstr ""
+
 #: src/components/ignored_flag_icon.rs
 msgid "Not on Roblox's allowlist, so it does nothing"
 msgstr ""
@@ -603,6 +646,41 @@ msgstr ""
 msgid "Logs"
 msgstr ""
 
+#: src/components/navigation_rail.rs
+msgid "Toggle sidebar labels"
+msgstr ""
+
+#: src/components/navigation_rail.rs
+#: src/components/play_action.rs
+#: src/pages/home/macos_play_button.rs
+#: src/pages/roblox_menu/activity.rs
+#: src/pages/servers/history_group.rs
+msgid "Play"
+msgstr ""
+
+#: src/components/navigation_rail.rs
+#: src/xylarblox.rs
+msgid "Servers"
+msgstr ""
+
+#: src/components/navigation_rail.rs
+#: src/components/tray/linux.rs
+#: src/components/tray/windows.rs
+#: src/pages/roblox_menu/mod.rs
+#: src/xylarblox.rs
+msgid "Settings"
+msgstr ""
+
+#: src/components/navigation_rail.rs
+#: src/pages/downloads/mod.rs
+#: src/xylarblox.rs
+msgid "Downloads"
+msgstr ""
+
+#: src/components/navigation_rail.rs
+msgid "Join our Discord server"
+msgstr ""
+
 #: src/components/open_link_dialog.rs
 msgid "Open this Roblox link?"
 msgstr ""
@@ -616,7 +694,6 @@ msgid "Ignore"
 msgstr ""
 
 #: src/components/open_link_dialog.rs
-#: src/pages/settings/account.rs
 #: src/pages/settings/mods/folder.rs
 #: src/pages/settings/windows_checkup.rs
 msgid "Open"
@@ -640,13 +717,6 @@ msgstr ""
 
 #: src/components/play_action.rs
 msgid "Get Roblox Studio"
-msgstr ""
-
-#: src/components/play_action.rs
-#: src/pages/home/macos_play_button.rs
-#: src/pages/roblox_menu/activity.rs
-#: src/pages/servers/history_group.rs
-msgid "Play"
 msgstr ""
 
 #: src/components/play_action.rs
@@ -694,15 +764,15 @@ msgid "Playing a game"
 msgstr ""
 
 #: src/components/roblox_status.rs
+msgid "Get yx and Roblox to test the experimental runtime."
+msgstr ""
+
+#: src/components/roblox_status.rs
 msgid "{app} isn't on this computer yet"
 msgstr ""
 
 #: src/components/settings_search.rs
 msgid "Find a setting"
-msgstr ""
-
-#: src/components/settings_search.rs
-msgid "Ctrl+F"
 msgstr ""
 
 #: src/components/settings_search.rs
@@ -737,13 +807,6 @@ msgstr ""
 #: src/components/tray/windows.rs
 #: src/state/launch_mode.rs
 msgid "Show the launcher"
-msgstr ""
-
-#: src/components/tray/linux.rs
-#: src/components/tray/windows.rs
-#: src/pages/roblox_menu/mod.rs
-#: src/xylarblox.rs
-msgid "Settings"
 msgstr ""
 
 #: src/components/tray/linux.rs
@@ -808,11 +871,6 @@ msgid "Nothing is downloading"
 msgstr ""
 
 #: src/pages/downloads/mod.rs
-#: src/xylarblox.rs
-msgid "Downloads"
-msgstr ""
-
-#: src/pages/downloads/mod.rs
 msgid "Downloading  {percent}%  {time}"
 msgstr ""
 
@@ -852,6 +910,10 @@ msgstr ""
 
 #: src/pages/home/join_box.rs
 msgid "Roblox can't open this link."
+msgstr ""
+
+#: src/pages/home/play_button.rs
+msgid "Get yx"
 msgstr ""
 
 #: src/pages/home/playtime_label.rs
@@ -1110,26 +1172,6 @@ msgstr ""
 msgid "Paste a game ID, game link or private server link"
 msgstr ""
 
-#: src/pages/servers/mod.rs
-msgid "Joining"
-msgstr ""
-
-#: src/pages/servers/mod.rs
-msgid "Games you start here look for a server in your region through RoValra (apis.rovalra.com). It learns which game and region you want, never your account."
-msgstr ""
-
-#: src/pages/servers/mod.rs
-msgid "Not available at the moment"
-msgstr ""
-
-#: src/pages/servers/region_row.rs
-msgid "Any"
-msgstr ""
-
-#: src/pages/servers/region_row.rs
-msgid "Server region"
-msgstr ""
-
 #: src/pages/servers/time_since.rs
 msgid "{minutes} min ago"
 msgstr ""
@@ -1159,11 +1201,23 @@ msgid "Sign out"
 msgstr ""
 
 #: src/pages/settings/account.rs
-msgid "Roblox account"
+msgid "Account"
 msgstr ""
 
 #: src/pages/settings/account.rs
-msgid "Account"
+msgid "Primary profile"
+msgstr ""
+
+#: src/pages/settings/account.rs
+msgid "Roblox profiles"
+msgstr ""
+
+#: src/pages/settings/account.rs
+msgid "Add a profile with a name you recognize, then open Roblox and sign in to that account."
+msgstr ""
+
+#: src/pages/settings/account.rs
+msgid "Rosemary profiles require the XylarBlox prefix."
 msgstr ""
 
 #: src/pages/settings/account.rs
@@ -1175,6 +1229,10 @@ msgid "Start Roblox, then open your other accounts in windows of their own"
 msgstr ""
 
 #: src/pages/settings/account.rs
+msgid "Open window"
+msgstr ""
+
+#: src/pages/settings/account.rs
 msgid "Play as"
 msgstr ""
 
@@ -1183,7 +1241,19 @@ msgid "Each account keeps its own sign-in"
 msgstr ""
 
 #: src/pages/settings/account.rs
-msgid "Add another account, with a name only you see"
+msgid "Add profile"
+msgstr ""
+
+#: src/pages/settings/account.rs
+msgid "Profile name"
+msgstr ""
+
+#: src/pages/settings/account.rs
+msgid "Roblox username (optional)"
+msgstr ""
+
+#: src/pages/settings/account.rs
+msgid "Save"
 msgstr ""
 
 #: src/pages/settings/account.rs
@@ -1203,6 +1273,10 @@ msgstr ""
 #: src/pages/settings/integration.rs
 #: src/pages/settings/video_theme/presets.rs
 msgid "Remove"
+msgstr ""
+
+#: src/pages/settings/account.rs
+msgid "yx uses its own sign-in. Manage it inside Roblox."
 msgstr ""
 
 #: src/pages/settings/account.rs
@@ -1322,6 +1396,7 @@ msgid "Your sign-in and Roblox settings stay. You can install it again whenever 
 msgstr ""
 
 #: src/pages/settings/android.rs
+#: src/pages/settings/general.rs
 #: src/pages/settings/rosemary_options.rs
 msgid "Renderer"
 msgstr ""
@@ -1345,6 +1420,7 @@ msgid "Immediate gives the lowest delay without V-Sync."
 msgstr ""
 
 #: src/pages/settings/android.rs
+#: src/pages/settings/general.rs
 #: src/pages/settings/vr.rs
 msgid "Render scale (%)"
 msgstr ""
@@ -1650,6 +1726,10 @@ msgstr ""
 #: src/pages/settings/desktop.rs
 #: src/pages/settings/macos.rs
 msgid "General"
+msgstr ""
+
+#: src/pages/settings/desktop.rs
+msgid "Accounts"
 msgstr ""
 
 #: src/pages/settings/desktop.rs
@@ -2102,6 +2182,22 @@ msgstr ""
 msgid "Reveals settings that can break things."
 msgstr ""
 
+#: src/pages/settings/general.rs
+msgid "Experimental runtime by yx (usbstarzz-ux), a member of the XylarBlox team. Some Rosemary settings are not supported yet."
+msgstr ""
+
+#: src/pages/settings/general.rs
+msgid "Video memory limit (MiB; 0 = automatic)"
+msgstr ""
+
+#: src/pages/settings/general.rs
+msgid "Unlimited (9999 FPS)"
+msgstr ""
+
+#: src/pages/settings/general.rs
+msgid "Wayland only. Lower values reduce the number of pixels drawn. Applies on the next launch."
+msgstr ""
+
 #: src/pages/settings/integration.rs
 msgid "Default app"
 msgstr ""
@@ -2201,6 +2297,14 @@ msgstr ""
 
 #: src/pages/settings/maintenance.rs
 msgid "Includes commands and environment variables. Keep the file private."
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Experimental runtime from XylarBloxHQ"
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Install or update yx"
 msgstr ""
 
 #: src/pages/settings/maintenance.rs
@@ -2394,6 +2498,22 @@ msgid "Needs Bubblewrap (the bubblewrap package), which isn't working on this sy
 msgstr ""
 
 #: src/pages/settings/privacy.rs
+msgid "yx privacy (experimental)"
+msgstr ""
+
+#: src/pages/settings/privacy.rs
+msgid "yx blocks launch if an enabled privacy setting cannot be enforced."
+msgstr ""
+
+#: src/pages/settings/privacy.rs
+msgid "Keep my clipboard private"
+msgstr ""
+
+#: src/pages/settings/privacy.rs
+msgid "Keeps clipboard contents inside the yx process"
+msgstr ""
+
+#: src/pages/settings/privacy.rs
 msgid "Protection"
 msgstr ""
 
@@ -2467,10 +2587,6 @@ msgstr ""
 
 #: src/pages/settings/privacy.rs
 msgid "Shows a notification for as long as Roblox is listening"
-msgstr ""
-
-#: src/pages/settings/privacy.rs
-msgid "Keep my clipboard private"
 msgstr ""
 
 #: src/pages/settings/privacy.rs
@@ -3267,6 +3383,10 @@ msgid "Works with Vulkan"
 msgstr ""
 
 #: src/pages/settings/vkintox.rs
+msgid "Not available in yx experimental mode"
+msgstr ""
+
+#: src/pages/settings/vkintox.rs
 msgid "Install VKIntox and the SweetFX shader package first"
 msgstr ""
 
@@ -3551,8 +3671,4 @@ msgstr ""
 
 #: src/theme.rs
 msgid "Your own video"
-msgstr ""
-
-#: src/xylarblox.rs
-msgid "Servers"
 msgstr ""

@@ -2,16 +2,13 @@ use super::background::run_quietly;
 use super::game_activity::GameEvent;
 use super::game_details;
 use super::paths;
-use super::regions::PickedServer;
 use crate::state::{AppState, JoinedServer, NO_PLACE, ServerHistory};
-use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::cell::Cell;
 use std::fs;
 use std::io::ErrorKind;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 thread_local! {
-    static LOCATIONS_OF_PICKED_SERVERS: RefCell<HashMap<String, String>> = RefCell::default();
     static VISIT_BEGAN_AT: Cell<Option<Instant>> = const { Cell::new(None) };
 }
 
@@ -64,13 +61,6 @@ fn finish_visit(state: &AppState) {
     }
 }
 
-pub fn expect_join_to(picked_server: PickedServer) {
-    if let Some(location) = picked_server.location {
-        LOCATIONS_OF_PICKED_SERVERS
-            .with_borrow_mut(|locations| locations.insert(picked_server.job_id, location));
-    }
-}
-
 pub fn remember_location(state: &AppState, job_id: &str, location: &str) {
     save(
         state,
@@ -91,12 +81,10 @@ pub fn forget_game(state: &AppState, place_id: u64) {
 }
 
 fn remember_join(state: &AppState, place_id: u64, job_id: String, server_address: Option<String>) {
-    let location =
-        LOCATIONS_OF_PICKED_SERVERS.with_borrow_mut(|locations| locations.remove(&job_id));
     let joined_server = JoinedServer {
         job_id,
         address: server_address,
-        location,
+        location: None,
         joined_at: seconds_since_epoch(),
     };
     save(

@@ -7,7 +7,7 @@ use super::background::run_quietly;
 use super::download::remove_directory_if_present;
 use super::{account, accounts, paths, prefix, web_window};
 use crate::backend::android::profile_directory as android_profile_directory;
-use crate::state::AppState;
+use crate::state::{AppState, Runtime};
 use android::AndroidVault;
 use gtk::glib;
 use gtk::prelude::*;
@@ -114,7 +114,14 @@ pub fn open_in(state: &AppState, prefix_directory: &Path) -> anyhow::Result<Opti
 }
 
 pub fn open_android(state: &AppState) -> anyhow::Result<Option<OpenSession>> {
-    let vault = android_vault();
+    open_android_profile(state, &state.android_account())
+}
+
+pub fn open_android_profile(
+    state: &AppState,
+    account: &str,
+) -> anyhow::Result<Option<OpenSession>> {
+    let vault = android_vault(account);
     if !state.encrypt_session() {
         if vault.is_in_use() {
             vault.dissolve(&key()?)?;
@@ -133,18 +140,28 @@ pub fn open_android(state: &AppState) -> anyhow::Result<Option<OpenSession>> {
     }))
 }
 
-pub fn android_profiles_in_memory() -> PathBuf {
-    memory_folder(Some(&android_profile_directory()))
+pub fn android_profiles_in_memory(account: &str) -> PathBuf {
+    memory_folder(Some(&android_profile_directory(account)))
 }
 
-fn android_vault() -> AndroidVault {
-    let profile = android_profile_directory();
-    AndroidVault {
-        profile_in_memory: android_profiles_in_memory()
-            .join(profile.file_name().unwrap_or_default()),
-        sealed_file: sealed_folder()
+fn android_vault(account: &str) -> AndroidVault {
+    let profile = android_profile_directory(account);
+    let sealed_file = if accounts::is_main_profile(account) {
+        sealed_folder()
             .join(ANDROID_NAME)
-            .with_extension(SEALED_EXTENSION),
+            .with_extension(SEALED_EXTENSION)
+    } else {
+        sealed_folder()
+            .join(format!(
+                "{ANDROID_NAME}-{}",
+                accounts::profile_slug(account)
+            ))
+            .with_extension(SEALED_EXTENSION)
+    };
+    AndroidVault {
+        profile_in_memory: android_profiles_in_memory(account)
+            .join(profile.file_name().unwrap_or_default()),
+        sealed_file,
         profile,
     }
 }
@@ -153,12 +170,38 @@ pub fn is_signed_in(prefix_directory: &Path) -> bool {
     vault_of(prefix_directory).holds_a_sign_in()
 }
 
-pub fn is_signed_in_on_android() -> bool {
-    android_vault().holds_a_sign_in()
+pub fn is_signed_in_on_android(account: &str) -> bool {
+    android_vault(account).holds_a_sign_in()
 }
 
-pub fn forget_android() -> anyhow::Result<()> {
-    android_vault().forget()
+pub fn android_identity(account: &str) -> Option<String> {
+    let vault = android_vault(account);
+    if vault.profile_in_memory.is_dir() {
+        return std::fs::read_to_string(vault.profile_in_memory.join("identity")).ok();
+    }
+    if vault.sealed_file.is_file() {
+        let known_key = (*KEY.lock().unwrap_or_else(|error| error.into_inner()))?;
+        return vault
+            .sealed_files(&known_key)
+            .ok()?
+            .into_iter()
+            .find(|file| file.name == "identity")
+            .and_then(|file| String::from_utf8(file.contents).ok());
+    }
+    std::fs::read_to_string(vault.profile.join("identity"))
+        .ok()
+        .or_else(|| {
+            vault
+                .profile
+                .is_dir()
+                .then(|| key_store::android_identity(&vault.profile))
+                .flatten()
+        })
+}
+
+pub fn forget_android(account: &str) -> anyhow::Result<()> {
+    let _session_files = session_files();
+    android_vault(account).forget()
 }
 
 pub fn saved_cookies(prefix_directory: &Path) -> Vec<String> {
@@ -178,6 +221,7 @@ pub fn web_window_folder(prefix_directory: Option<&Path>) -> PathBuf {
 
 fn lock_quietly(state: &AppState) {
     let session_directories = accounts::session_directories(state);
+    let android_accounts = accounts::names_for(state, Runtime::Android);
     let state = state.clone();
     run_quietly(
         move || {
@@ -190,11 +234,11 @@ fn lock_quietly(state: &AppState) {
                     remove_directory_if_present(&web_window::data_directory(Some(directory)))?;
                     vault_of(directory).lock(&key)
                 })?;
-            let android = android_vault();
-            if session_files.are_free(&android.profile) {
-                android.lock(&key)?;
-            }
-            Ok(())
+            android_accounts
+                .iter()
+                .map(|name| android_vault(name))
+                .filter(|vault| session_files.are_free(&vault.profile))
+                .try_for_each(|vault| vault.lock(&key))
         },
         move |locked| {
             if let Err(error) = locked {
@@ -211,6 +255,7 @@ fn lock_quietly(state: &AppState) {
 
 fn dissolve_quietly(state: &AppState) {
     let session_directories = accounts::session_directories(state);
+    let android_accounts = accounts::names_for(state, Runtime::Android);
     let state = state.clone();
     run_quietly(
         move || {
@@ -221,14 +266,17 @@ fn dissolve_quietly(state: &AppState) {
                 .map(|directory| vault_of(directory))
                 .filter(Vault::is_in_use)
                 .collect();
-            let android = Some(android_vault())
-                .filter(|vault| session_files.are_free(&vault.profile) && vault.is_in_use());
-            if vaults.is_empty() && android.is_none() {
+            let android: Vec<_> = android_accounts
+                .iter()
+                .map(|name| android_vault(name))
+                .filter(|vault| session_files.are_free(&vault.profile) && vault.is_in_use())
+                .collect();
+            if vaults.is_empty() && android.is_empty() {
                 return Ok(());
             }
             let key = key()?;
             vaults.iter().try_for_each(|vault| vault.dissolve(&key))?;
-            android.map_or(Ok(()), |vault| vault.dissolve(&key))
+            android.iter().try_for_each(|vault| vault.dissolve(&key))
         },
         move |dissolved| {
             if let Err(error) = dissolved {
@@ -286,6 +334,20 @@ fn memory_folder(prefix_directory: Option<&Path>) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn android_profiles_have_separate_vaults_and_leave_the_original_in_place() {
+        let main = android_vault("Main");
+        let first = android_vault("First");
+        let second = android_vault("Second");
+
+        assert!(main.profile.ends_with("profiles/default"));
+        assert!(main.sealed_file.ends_with("session/android.sealed"));
+        assert_ne!(first.sealed_file, main.sealed_file);
+        assert_ne!(first.sealed_file, second.sealed_file);
+        assert_ne!(first.profile_in_memory, main.profile_in_memory);
+        assert_ne!(first.profile_in_memory, second.profile_in_memory);
+    }
 
     #[test]
     fn a_session_roblox_uses_is_not_free() {

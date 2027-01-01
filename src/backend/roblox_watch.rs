@@ -54,7 +54,7 @@ fn show_microphone_use(state: &AppState) {
     if state.microphone_in_use() && state.notify_microphone() {
         let notification = gio::Notification::new(tr("Roblox is listening"));
         notification.set_body(Some(tr("Your microphone is on")));
-        notification.set_icon(&gio::ThemedIcon::new("audio-input-microphone-symbolic"));
+        notification.set_icon(&gio::ThemedIcon::new("xb-mic-symbolic"));
         application.send_notification(Some(MICROPHONE_NOTIFICATION), &notification);
     } else {
         application.withdraw_notification(MICROPHONE_NOTIFICATION);

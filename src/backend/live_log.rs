@@ -14,7 +14,7 @@ const CHECK_FOR_NEW_OUTPUT_EVERY: Duration = Duration::from_millis(200);
 const READ_CHUNK_SIZE: usize = 8192;
 
 #[cfg(not(target_os = "linux"))]
-fn game_log_named_in(_: &str) -> Option<PathBuf> {
+fn game_log_named_in(_: &str, _: &str) -> Option<PathBuf> {
     None
 }
 
@@ -37,10 +37,11 @@ pub fn follow_until_done(
 ) -> glib::JoinHandle<()> {
     state.clear_log();
 
+    let android_account = state.android_account();
     let (output_sender, output_receiver) = async_channel::bounded(32);
     std::thread::spawn(move || {
         read_until_writer_finishes(log, &writer_finished, &output_sender, &mut |output| {
-            if let Some(game_log) = game_log_named_in(output) {
+            if let Some(game_log) = game_log_named_in(output, &android_account) {
                 follow_beside(game_log, writer_finished.clone(), output_sender.clone());
             }
         })

@@ -64,10 +64,6 @@ msgstr "Goes straight into Roblox Studio gubby"
 msgid "Goes straight into this Roblox game"
 msgstr "Goes straight into this Roblox gubgame"
 
-#: src/backend/destination.rs
-msgid "Searching {region_label} for a server"
-msgstr "Searching {region_label} for a gubserver"
-
 #: src/backend/diagnostics.rs
 msgid "Gathering diagnostics"
 msgstr "Gathering diagnostics gubby"
@@ -962,20 +958,8 @@ msgid "Joining"
 msgstr "Joining gubby"
 
 #: src/pages/servers/mod.rs
-msgid "Games you start here look for a server in your region through RoValra (apis.rovalra.com). It learns which game and region you want, never your account."
-msgstr "Gubgames you gubstart here look for a gubserver in your region through RoValra (apis.rovalra.com). It learns which gubgame and region you want, never your gubcount."
-
-#: src/pages/servers/mod.rs
 msgid "Not available at the moment"
 msgstr "Not available at the moment gubby"
-
-#: src/pages/servers/region_row.rs
-msgid "Any"
-msgstr "Any gub"
-
-#: src/pages/servers/region_row.rs
-msgid "Server region"
-msgstr "Gubserver region"
 
 #: src/pages/servers/time_since.rs
 msgid "{minutes} min ago"

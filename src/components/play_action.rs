@@ -2,8 +2,9 @@ use crate::backend::{self, StudioTarget};
 use crate::localization::tr;
 use crate::state::{AppState, Client};
 
-pub const PROPERTIES_THAT_DECIDE_PLAY_ACTION: [&str; 11] = [
+pub const PROPERTIES_THAT_DECIDE_PLAY_ACTION: [&str; 12] = [
     "running",
+    "runtime",
     "running-client",
     "selected-client",
     "stopping",
@@ -31,7 +32,12 @@ impl PlayAction {
 
         if is_running && state.stopping() {
             Self::Stopping
-        } else if is_running && !state.roblox_graphics_started() {
+        } else if is_running
+            && !state.roblox_graphics_started()
+            && !(cfg!(target_os = "linux")
+                && client == Client::Player
+                && state.runtime() == crate::state::Runtime::Yx)
+        {
             Self::Opening
         } else if is_running {
             Self::Stop
@@ -77,9 +83,9 @@ impl PlayAction {
 
     pub fn icon_name(self) -> &'static str {
         match self {
-            Self::Install(_) => "folder-download-symbolic",
-            Self::Play(_) | Self::Opening => "media-playback-start-symbolic",
-            Self::Stop | Self::Stopping => "media-playback-stop-symbolic",
+            Self::Install(_) => "xb-download-symbolic",
+            Self::Play(_) | Self::Opening => "xb-play-symbolic",
+            Self::Stop | Self::Stopping => "xb-square-symbolic",
         }
     }
 

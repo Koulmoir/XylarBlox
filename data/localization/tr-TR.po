@@ -64,10 +64,6 @@ msgstr "Doğrudan Roblox Studio'ya girer"
 msgid "Goes straight into this Roblox game"
 msgstr "Doğrudan bu Roblox oyununa girer"
 
-#: src/backend/destination.rs
-msgid "Searching {region_label} for a server"
-msgstr "{region_label} bölgesinde sunucu aranıyor"
-
 #: src/backend/diagnostics.rs
 msgid "Gathering diagnostics"
 msgstr "Tanılama bilgileri toplanıyor"
@@ -962,20 +958,8 @@ msgid "Joining"
 msgstr "Katılınıyor"
 
 #: src/pages/servers/mod.rs
-msgid "Games you start here look for a server in your region through RoValra (apis.rovalra.com). It learns which game and region you want, never your account."
-msgstr "Buradan başlattığınız oyunlar, RoValra (apis.rovalra.com) üzerinden bölgenizde sunucu arar. RoValra hangi oyunu ve bölgeyi istediğinizi öğrenir, hesabınızı asla öğrenmez."
-
-#: src/pages/servers/mod.rs
 msgid "Not available at the moment"
 msgstr "Şu anda kullanılamıyor"
-
-#: src/pages/servers/region_row.rs
-msgid "Any"
-msgstr "Herhangi biri"
-
-#: src/pages/servers/region_row.rs
-msgid "Server region"
-msgstr "Sunucu bölgesi"
 
 #: src/pages/servers/time_since.rs
 msgid "{minutes} min ago"

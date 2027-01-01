@@ -26,18 +26,24 @@ pub fn refresh(state: &AppState) {
     let signed_in =
         prefix_directory.is_some_and(|prefix_directory| is_signed_in(&prefix_directory));
     state.set_signed_in(signed_in && state.runtime() == Runtime::Rosemary);
-    state.set_signed_in_on_android(session_vault::is_signed_in_on_android());
+    state.set_signed_in_on_android(session_vault::is_signed_in_on_android(
+        &state.android_account(),
+    ));
 }
 
 pub fn sign_out(state: &AppState) {
-    if state.running() {
+    if state.running() || state.busy() {
         state.report_error(tr(
             "Quit Roblox first. While it's open it would write the session back.",
         ));
         return;
     }
+    if state.runtime() == Runtime::Yx {
+        state.report_error(tr("Sign out from inside Roblox when using yx."));
+        return;
+    }
     if state.runtime() == Runtime::Android {
-        if let Err(error) = session_vault::forget_android() {
+        if let Err(error) = session_vault::forget_android(&state.android_account()) {
             state.report_error(&format!("Signing out failed:\n{error:#}"));
         }
         refresh(state);

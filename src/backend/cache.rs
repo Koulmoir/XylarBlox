@@ -1,6 +1,6 @@
 use super::background::{run_quietly, run_task};
 use super::file_removal::{entries_of, is_older_than, remove_all};
-use super::{android, launch, prefix};
+use super::{accounts, android, launch, prefix};
 use crate::localization::tr;
 use crate::state::{AppState, Runtime};
 use std::fs;
@@ -33,12 +33,17 @@ pub fn clear(state: &AppState, when_finished: impl FnOnce(u64) + 'static) {
         state.report_error(tr("Quit Roblox before you clear its cache."));
         return;
     }
+    if state.runtime() == Runtime::Yx {
+        state.report_error(tr("yx cache management is not available yet."));
+        return;
+    }
     if state.runtime() == Runtime::Android {
+        let profile = android::profile_directory(&state.android_account());
         run_task(
             state,
-            |progress| {
+            move |progress| {
                 progress.step(tr("Emptying the Roblox cache"));
-                android::remove_cached()
+                android::remove_cached(&profile)
             },
             move |_, freed| when_finished(freed),
         );
@@ -62,13 +67,16 @@ pub fn clear(state: &AppState, when_finished: impl FnOnce(u64) + 'static) {
 }
 
 pub fn remove_old_logs_quietly(state: &AppState) {
-    if !state.clear_old_logs() || state.running() {
+    if !state.clear_old_logs() || state.running() || state.runtime() == Runtime::Yx {
         return;
     }
     let prefix_directory = prefix::directory_for(&state.prefix());
+    let android_accounts = accounts::names_for(state, Runtime::Android);
     run_quietly(
         move || {
-            android::remove_old_logs(LOGS_ARE_KEPT_FOR)?;
+            for name in android_accounts {
+                android::remove_old_logs(&android::profile_directory(&name), LOGS_ARE_KEPT_FOR)?;
+            }
             match prefix_directory {
                 Some(prefix_directory) => {
                     remove_logs_older_than(&prefix_directory, LOGS_ARE_KEPT_FOR)

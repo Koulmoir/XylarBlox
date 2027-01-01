@@ -1,8 +1,9 @@
 use crate::localization::{tr, tr_format};
 use crate::state::{AppState, Client, NO_PLACE};
 
-pub const PROPERTIES_THAT_DECIDE_STATUS: [&str; 13] = [
+pub const PROPERTIES_THAT_DECIDE_STATUS: [&str; 14] = [
     "busy",
+    "runtime",
     "running",
     "running-client",
     "selected-client",
@@ -55,6 +56,11 @@ pub fn status_text(state: &AppState, client: Client) -> String {
             state.version_of(client),
             crate::APP_TITLE
         )
+    } else if cfg!(target_os = "linux")
+        && client == Client::Player
+        && state.runtime() == crate::state::Runtime::Yx
+    {
+        tr("Get yx and Roblox to test the experimental runtime.").to_owned()
     } else {
         tr_format!("{app} isn't on this computer yet", app = client.name())
     }

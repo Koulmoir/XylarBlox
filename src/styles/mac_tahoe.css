@@ -280,3 +280,6 @@ avatar > image, avatar > label { border-radius: 999px; }
 .mac-tahoe .runtime-chooser > button.flat, .runtime-chooser > .locked-runtime { min-height: 26px; border-radius: 999px; color: #000000; font-size: 13px; }
 .mac-tahoe .runtime-chooser > button.flat:hover, .mac-tahoe .runtime-chooser > button.flat:checked { background-color: alpha(white, 0.45); color: #000000; }
 .mac-tahoe .runtime-chooser > button.flat:disabled { color: alpha(black, 0.5); }
+dialog.about image.icon-dropshadow {
+    filter: brightness(0.15);
+}

@@ -10,8 +10,6 @@ Like any program that goes online, it shows your IP address to the services it c
 | Roblox | When XylarBlox starts | A request for the list of FastFlags it allows |
 | Roblox | When you join a game, for your recent servers or your Discord status. Turn on **Don't remember servers** and leave Discord off to avoid it | The ID of the game, to get its name and picture |
 | Roblox | On Linux, when you use the search box on **Home** | What you type there, and the IDs of the games it shows, to get their pictures. A link you paste is not sent until you open it |
-| RoValra (apis.rovalra.com) | On Linux, when you open the **Servers** page, at most once a day | A request for the list of regions |
-| RoValra (apis.rovalra.com) | On Linux, only with a **Server region** chosen, when you start a game from the **Servers** page | The ID of the game and the region, never your account |
 | PureAPK (api.pureapk.com, download.pureapk.com and winudf.com) | On Linux, only with the **Android** version of Roblox: when you install it, start it or look for updates | A request for the newest version of Roblox for your kind of processor, and its download. XylarBlox checks Roblox's own signature before using it |
 | ipinfo.io | Only with **Tell me where the server is** on | The address of the game server |
 | Discord | Only with **Show XylarBlox on Discord** on | What your status shows, passed to the Discord app on your computer |

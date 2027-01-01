@@ -64,10 +64,6 @@ msgstr "Goes stwaight into Roblox Studio"
 msgid "Goes straight into this Roblox game"
 msgstr "Goes stwaight into this Roblox game"
 
-#: src/backend/destination.rs
-msgid "Searching {region_label} for a server"
-msgstr "Seawching {region_label} fow a sewvew uwu"
-
 #: src/backend/diagnostics.rs
 msgid "Gathering diagnostics"
 msgstr "Gathewing diagnostics~"
@@ -962,20 +958,8 @@ msgid "Joining"
 msgstr "Joining~ uwu"
 
 #: src/pages/servers/mod.rs
-msgid "Games you start here look for a server in your region through RoValra (apis.rovalra.com). It learns which game and region you want, never your account."
-msgstr "Games yuw stawt hewe wook fow a sewvew in youw wegion thwough RoValra (apis.rovalra.com). It weawns which game and wegion yuw want, nyevew youw account."
-
-#: src/pages/servers/mod.rs
 msgid "Not available at the moment"
 msgstr "Nyot avaiwabwe at da moment uwu"
-
-#: src/pages/servers/region_row.rs
-msgid "Any"
-msgstr "Any~"
-
-#: src/pages/servers/region_row.rs
-msgid "Server region"
-msgstr "Sewvew wegion uwu"
 
 #: src/pages/servers/time_since.rs
 msgid "{minutes} min ago"

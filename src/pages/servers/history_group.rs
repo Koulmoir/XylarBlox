@@ -184,7 +184,7 @@ fn game_row(
         .use_markup(false)
         .build();
     if game.pinned {
-        let pin = gtk::Image::from_icon_name("view-pin-symbolic");
+        let pin = gtk::Image::from_icon_name("xb-pin-symbolic");
         pin.set_tooltip_text(Some(tr("Pinned")));
         row.add_prefix(&pin);
     }

@@ -95,7 +95,7 @@ impl AndroidVault {
         self.sealed_file.exists() || self.profile_in_memory.exists()
     }
 
-    fn sealed_files(&self, key: &Key) -> anyhow::Result<Vec<SavedFile>> {
+    pub(super) fn sealed_files(&self, key: &Key) -> anyhow::Result<Vec<SavedFile>> {
         match fs::read(&self.sealed_file) {
             Ok(document) => sealed_file::unsealed(&document, key),
             Err(error) if error.kind() == ErrorKind::NotFound => Ok(Vec::new()),

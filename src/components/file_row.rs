@@ -31,7 +31,7 @@ pub fn file_row(
         .build();
 
     let clear_button = gtk::Button::builder()
-        .icon_name("edit-clear-symbolic")
+        .icon_name("xb-x-symbolic")
         .tooltip_text(tr("Clear"))
         .css_classes(["flat"])
         .valign(gtk::Align::Center)
@@ -68,8 +68,8 @@ fn pick_button(state: &AppState, property: &'static str, pick: Pick) -> gtk::But
 
 fn button_for(pick: Pick, when_picked: impl Fn(PathBuf) + Clone + 'static) -> gtk::Button {
     let (icon_name, tooltip) = match pick {
-        Pick::File(_) => ("document-open-symbolic", tr("Pick a file")),
-        Pick::Folder => ("folder-open-symbolic", tr("Pick a folder")),
+        Pick::File(_) => ("xb-file-text-symbolic", tr("Pick a file")),
+        Pick::Folder => ("xb-folder-open-symbolic", tr("Pick a folder")),
     };
     let button = gtk::Button::builder()
         .icon_name(icon_name)
