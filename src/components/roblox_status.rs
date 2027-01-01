@@ -4,9 +4,9 @@ use crate::state::{AppState, Client, NO_PLACE};
 pub const PROPERTIES_THAT_DECIDE_STATUS: [&str; 13] = [
     "busy",
     "running",
-    "running-client",
     "selected-client",
-    "roblox-graphics-started",
+    "player-graphics-started",
+    "studio-graphics-started",
     "current-place",
     "server-history",
     "task-description",
@@ -26,7 +26,7 @@ pub fn status_text(state: &AppState, client: Client) -> String {
             tr_format!("Open the installed {app} application", app = client.name())
         };
     }
-    let is_opening = state.is_running(client) && !state.roblox_graphics_started();
+    let is_opening = state.is_running(client) && !state.has_graphics_started(client);
 
     if state.busy() {
         let desc = state.task_description();
@@ -43,7 +43,10 @@ pub fn status_text(state: &AppState, client: Client) -> String {
         }
     } else if is_opening {
         tr_format!("Opening {app}…", app = client.name())
-    } else if state.is_running(client) && state.current_place() != NO_PLACE {
+    } else if client == Client::Player
+        && state.is_running(client)
+        && state.current_place() != NO_PLACE
+    {
         match state.server_history().name_of(state.current_place()) {
             Some(game) => tr_format!("Playing {game}", game = game),
             None => tr("Playing a game").to_owned(),
