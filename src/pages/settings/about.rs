@@ -31,3 +31,25 @@ pub fn show_about(parent: &impl IsA<gtk::Widget>) {
         .build();
     dialog.present(Some(parent));
 }
+
+#[cfg(test)]
+#[test]
+#[ignore = "requires a GTK display"]
+fn about_icon_is_bundled() {
+    adw::init().unwrap();
+    crate::components::icon::register();
+    let display = gtk::gdk::Display::default().unwrap();
+    let icon = gtk::IconTheme::for_display(&display).lookup_icon(
+        crate::APP_ID,
+        &[],
+        128,
+        1,
+        gtk::TextDirection::Ltr,
+        gtk::IconLookupFlags::empty(),
+    );
+    assert_eq!(
+        icon.icon_name().as_deref(),
+        Some(std::path::Path::new(crate::APP_ID))
+    );
+    assert!(icon.file().is_some());
+}

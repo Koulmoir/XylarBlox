@@ -35,6 +35,18 @@ const WINDOWS_MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalon
 const WINDOWS_RESOURCE_COMPILERS: [&str; 2] = ["windres", "llvm-windres"];
 
 fn main() {
+    println!("cargo:rerun-if-changed=data/lucide");
+    println!("cargo:rerun-if-changed=data/icons/hicolor/256x256/apps/org.xylarblox.XylarBlox.png");
+    let resources =
+        PathBuf::from(env::var_os("OUT_DIR").expect("cargo sets OUT_DIR")).join("lucide.gresource");
+    run(Command::new("glib-compile-resources")
+        .arg("--sourcedir=data/lucide")
+        .arg("--sourcedir=data")
+        .arg("--target")
+        .arg(resources)
+        .arg("data/lucide/icons.gresource.xml"))
+    .expect("compile the bundled Lucide icons");
+
     match env::var("CARGO_CFG_TARGET_OS").as_deref() {
         Ok("linux") => {}
         Ok("windows") => return add_windows_resources(),

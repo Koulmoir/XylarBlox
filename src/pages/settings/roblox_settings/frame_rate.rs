@@ -42,8 +42,11 @@ enum Commit {
     Apply(i64),
 }
 
-pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
-    let presets = presets_for(fastest_screen());
+pub fn frame_rate_rows(
+    state: &AppState,
+    extra_presets: &[(i64, &str)],
+) -> (adw::ComboRow, adw::ActionRow) {
+    let presets = presets_for(fastest_screen(), extra_presets);
     let labels: Vec<&str> = presets
         .iter()
         .map(|preset| preset.label.as_str())
@@ -268,9 +271,10 @@ fn custom_text(presets: &[Preset], saved: Option<i64>) -> String {
         .unwrap_or_default()
 }
 
-fn presets_for(screen: Option<i64>) -> Vec<Preset> {
+fn presets_for(screen: Option<i64>, extra_presets: &[(i64, &str)]) -> Vec<Preset> {
     let mut presets: Vec<Preset> = FRAME_RATES
         .iter()
+        .chain(extra_presets)
         .map(|&(frame_rate, label)| Preset {
             frame_rate,
             label: tr(label).to_owned(),
@@ -323,7 +327,7 @@ mod tests {
         assert!(is_rosemary(&state));
         assert_eq!(current_frame_rate(&state), Some(-1));
         assert_eq!(
-            commit_of(&presets_for(None), "173", current_frame_rate(&state)),
+            commit_of(&presets_for(None, &[]), "173", current_frame_rate(&state)),
             Commit::Apply(173)
         );
         state.set_runtime(crate::state::Runtime::Android);
@@ -353,7 +357,7 @@ mod tests {
 
     #[test]
     fn applies_what_was_typed_even_when_it_is_a_preset() {
-        let presets = presets_for(None);
+        let presets = presets_for(None, &[]);
         assert_eq!(commit_of(&presets, " 500 ", Some(60)), Commit::Apply(500));
         assert_eq!(commit_of(&presets, "144", Some(500)), Commit::Apply(144));
         assert_eq!(commit_of(&presets, "60", Some(60)), Commit::Apply(60));
@@ -362,7 +366,7 @@ mod tests {
 
     #[test]
     fn leaves_the_file_alone_when_nothing_new_was_typed() {
-        let presets = presets_for(None);
+        let presets = presets_for(None, &[]);
         assert_eq!(commit_of(&presets, "", Some(60)), Commit::Nothing);
         assert_eq!(commit_of(&presets, "500", Some(500)), Commit::Nothing);
         assert_eq!(commit_of(&presets, "-5", Some(-5)), Commit::Nothing);
@@ -371,7 +375,7 @@ mod tests {
 
     #[test]
     fn fills_the_text_box_only_for_values_outside_the_presets() {
-        let presets = presets_for(None);
+        let presets = presets_for(None, &[]);
         assert_eq!(custom_text(&presets, Some(500)), "500");
         assert_eq!(custom_text(&presets, Some(-1)), "");
         assert_eq!(custom_text(&presets, Some(144)), "");
@@ -381,7 +385,7 @@ mod tests {
     #[test]
     fn the_screen_adds_only_the_rates_that_are_missing() {
         let rates = |screen| -> Vec<i64> {
-            presets_for(screen)
+            presets_for(screen, &[])
                 .iter()
                 .skip(FRAME_RATES.len())
                 .map(|preset| preset.frame_rate)

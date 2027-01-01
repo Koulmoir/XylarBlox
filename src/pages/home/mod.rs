@@ -44,6 +44,7 @@ pub fn home_page(state: &AppState) -> gtk::Widget {
 
     let content = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
+        .css_classes(["launcher-home"])
         .build();
     let lens = crate::components::glass_lens::wrap(&switcher, state, 10.0);
     lens.set_margin_top(16);

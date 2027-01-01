@@ -5,7 +5,7 @@ use adw::prelude::*;
 pub fn play_button(state: &AppState, client: Client) -> gtk::Button {
     let content = adw::ButtonContent::builder()
         .label(tr("Play"))
-        .icon_name("media-playback-start-symbolic")
+        .icon_name("xb-play-symbolic")
         .build();
     let button = gtk::Button::builder()
         .child(&content)

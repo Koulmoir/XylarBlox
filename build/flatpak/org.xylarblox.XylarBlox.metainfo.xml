@@ -43,6 +43,15 @@
     <display_length compare="ge">768</display_length>
   </supports>
   <releases>
+    <release version="0.54.7" date="2026-12-31">
+      <description>
+        <ul>
+          <li>Slide vertically between launcher pages</li>
+          <li>Use Roblox matchmaking for new games opened from Servers</li>
+          <li>Show the XylarBlox logo in the About dialog</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.54.6" date="2026-12-30">
       <description>
         <ul>

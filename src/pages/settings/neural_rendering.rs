@@ -55,7 +55,7 @@ fn project_row() -> adw::ActionRow {
         ))
         .activatable(true)
         .build();
-    row.add_suffix(&gtk::Image::from_icon_name("adw-external-link-symbolic"));
+    row.add_suffix(&gtk::Image::from_icon_name("xb-external-link-symbolic"));
     row.connect_activated(|row| {
         let window = row.root().and_downcast::<gtk::Window>();
         gtk::UriLauncher::new(backend::NEURAL_RENDERING_PAGE).launch(

@@ -55,17 +55,24 @@ mod imp {
             let page = gtk::Snapshot::new();
             slide.snapshot_child(pages, &page);
             let page = page.to_node();
-            let width = f64::from(slide.width());
+            let height = f64::from(slide.height());
             let travelled = self.progress.get();
             let leaving = self.leaving.borrow();
             if let Some(previous) = leaving.as_ref().filter(|_| travelled < 1.0) {
                 let frame = gtk::Snapshot::new();
                 let direction = self.direction.get();
-                let (outgoing, incoming) = offsets(direction, travelled, width);
+                let (outgoing, incoming) = offsets(direction, travelled, height);
                 append_moved(&frame, Some(previous), outgoing);
                 append_moved(&frame, page.as_ref(), incoming);
                 if let Some(drawn) = frame.to_node() {
-                    append_smeared(snapshot, &drawn, smear_length(travelled, width));
+                    snapshot.push_clip(&graphene::Rect::new(
+                        0.0,
+                        0.0,
+                        slide.width() as f32,
+                        height as f32,
+                    ));
+                    append_smeared(snapshot, &drawn, smear_length(travelled, height));
+                    snapshot.pop();
                 }
             } else if let Some(current) = &page {
                 snapshot.append_node(current);
@@ -81,32 +88,32 @@ glib::wrapper! {
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
 }
 
-fn offsets(direction: f64, progress: f64, width: f64) -> (f64, f64) {
-    let outgoing = (-direction * progress * width).round();
-    (outgoing, outgoing + direction * width)
+fn offsets(direction: f64, progress: f64, height: f64) -> (f64, f64) {
+    let outgoing = (-direction * progress * height).round();
+    (outgoing, outgoing + direction * height)
 }
 
 #[test]
 fn page_edges_meet_without_overlap_in_both_directions() {
     for direction in [-1.0, 1.0] {
         for step in 0..=100 {
-            let (left, right) = offsets(direction, step as f64 / 100.0, 1365.0);
-            assert_eq!((right - left).abs(), 1365.0);
+            let (outgoing, incoming) = offsets(direction, step as f64 / 100.0, 720.0);
+            assert_eq!(incoming - outgoing, direction * 720.0);
         }
-        assert_eq!(offsets(direction, 1.0, 1365.0).1, 0.0);
+        assert_eq!(offsets(direction, 1.0, 720.0).1, 0.0);
     }
 }
 
-fn smear_length(progress: f64, width: f64) -> f64 {
+fn smear_length(progress: f64, height: f64) -> f64 {
     let initial =
-        SPEED_AT_THE_START * width * SHUTTER_IN_MILLISECONDS / f64::from(DURATION_IN_MILLISECONDS);
+        SPEED_AT_THE_START * height * SHUTTER_IN_MILLISECONDS / f64::from(DURATION_IN_MILLISECONDS);
     initial.min(18.0) * (1.0 - progress).max(0.0).powf(SLOWDOWN_OF_EASE_OUT_QUINT)
 }
 
 fn append_moved(snapshot: &gtk::Snapshot, node: Option<&gsk::RenderNode>, distance: f64) {
     if let Some(node) = node {
         snapshot.save();
-        snapshot.translate(&graphene::Point::new(distance as f32, 0.0));
+        snapshot.translate(&graphene::Point::new(0.0, distance as f32));
         snapshot.append_node(node);
         snapshot.restore();
     }
@@ -137,7 +144,7 @@ fn append_average_of_copies(
 ) {
     if copies == 1 {
         snapshot.save();
-        snapshot.translate(&graphene::Point::new(offset as f32, 0.0));
+        snapshot.translate(&graphene::Point::new(0.0, offset as f32));
         snapshot.append_node(drawn);
         snapshot.restore();
         return;

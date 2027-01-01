@@ -77,7 +77,11 @@ pub fn is_used(state: &AppState, client: Client) -> bool {
 }
 
 pub fn is_used_on_android(state: &AppState) -> bool {
-    is_wanted_on_android(state) && session_vault::is_signed_in_on_android()
+    is_used_for_android_account(state, &state.android_account())
+}
+
+pub fn is_used_for_android_account(state: &AppState, account: &str) -> bool {
+    is_wanted_on_android(state) && session_vault::is_signed_in_on_android(account)
 }
 
 fn is_wanted_on_android(state: &AppState) -> bool {

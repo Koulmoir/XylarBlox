@@ -1,3 +1,5 @@
+pub const YX_UNLOCKED_FRAME_RATE: i64 = 9999;
+
 pub fn positive_limit(text: &str) -> Option<i64> {
     let text = text.trim();
     if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {

@@ -3,48 +3,96 @@ use crate::theme::Theme;
 use adw::prelude::*;
 use gtk::glib;
 
-pub fn navigation(pages: &adw::ViewStack, state: &crate::state::AppState) -> adw::HeaderBar {
-    let header = adw::HeaderBar::new();
-    header.add_css_class("app-header");
-    let switcher = adw::ViewSwitcher::builder()
-        .stack(pages)
-        .policy(adw::ViewSwitcherPolicy::Wide)
-        .build();
-    header.set_title_widget(Some(&crate::components::glass_lens::wrap(
-        &switcher, state, 16.0,
-    )));
-    header.set_show_start_title_buttons(false);
-    header.set_show_end_title_buttons(false);
-    header.pack_start(&crate::components::window_controls::controls());
-    header
+pub struct Settings {
+    pub entry: gtk::SearchEntry,
+    pub content: gtk::Box,
 }
 
-pub fn settings(stack: &adw::ViewStack, fill_sections: impl Fn() + 'static) -> gtk::Widget {
-    stack.set_hexpand(true);
-    stack.set_vexpand(true);
+pub fn layout(
+    toolbar: &adw::ToolbarView,
+    pages: &adw::ViewStack,
+    settings: &Settings,
+    workspace: &impl IsA<gtk::Widget>,
+) {
+    use crate::components::{navigation_rail, window_controls};
+
+    toolbar.add_css_class("launcher-shell");
+    let compact = navigation_rail::compact_button();
+    compact.set_halign(gtk::Align::Start);
+    let navigation = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    navigation.append(&compact);
+    navigation.append(&navigation_rail::rail(pages, &settings.entry, &compact));
+
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    row.add_css_class("launcher-workspace");
+    row.append(&navigation);
+    workspace.set_hexpand(true);
+    workspace.set_margin_top(44);
+    row.append(workspace);
+
+    let controls = window_controls::controls();
+    controls.set_halign(gtk::Align::End);
+    controls.set_valign(gtk::Align::Start);
+    let layout = gtk::Overlay::builder().child(&row).build();
+    layout.add_overlay(&controls);
+    toolbar.set_content(Some(&layout));
+}
+
+pub fn settings(stack: &adw::ViewStack, fill_sections: impl Fn() + 'static) -> Settings {
     let search = settings_search(stack, fill_sections);
-    search.entry.add_css_class("settings-search");
-    let sidebar = adw::ViewSwitcherSidebar::builder()
+    let sections = adw::ViewSwitcherSidebar::builder()
         .stack(stack)
-        .width_request(232)
-        .vexpand(true)
+        .width_request(220)
         .build();
-    let page = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    page.add_css_class("settings-page");
-    sidebar.add_css_class("settings-sidebar");
-    sidebar.connect_activated(glib::clone!(
-        #[weak(rename_to = entry)]
-        search.entry,
-        move |_| entry.set_text("")
+    let popover = gtk::Popover::builder().child(&sections).build();
+    let selector = gtk::MenuButton::builder()
+        .popover(&popover)
+        .direction(gtk::ArrowType::Down)
+        .halign(gtk::Align::Start)
+        .css_classes(["settings-sections"])
+        .build();
+    let set_title = glib::clone!(
+        #[weak]
+        selector,
+        move |stack: &adw::ViewStack| {
+            let title = stack
+                .visible_child()
+                .and_then(|child| stack.page(&child).title());
+            selector.set_label(&title.unwrap_or_default());
+        }
+    );
+    set_title(stack);
+    stack.connect_visible_child_notify(set_title);
+    sections.connect_activated(glib::clone!(
+        #[weak]
+        popover,
+        move |_| popover.popdown()
     ));
-    let side = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    side.append(&search.entry);
-    side.append(&sidebar);
-    page.append(&side);
-    page.append(&gtk::Separator::new(gtk::Orientation::Vertical));
-    page.append(&search.content);
-    crate::utils::unfocus_on_outside_click(&page);
-    page.upcast()
+    search.entry.connect_search_changed(glib::clone!(
+        #[weak]
+        selector,
+        move |entry| selector.set_visible(entry.text().trim().is_empty())
+    ));
+
+    let content = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .css_classes(["settings-page"])
+        .build();
+    content.append(&crate::components::header::settings_search_bar(
+        &search.entry,
+    ));
+    content.append(
+        &adw::Clamp::builder()
+            .maximum_size(600)
+            .child(&selector)
+            .build(),
+    );
+    content.append(&search.content);
+    crate::utils::unfocus_on_outside_click(&content);
+    Settings {
+        entry: search.entry,
+        content,
+    }
 }
 
 pub fn surface(content: &impl IsA<gtk::Widget>, state: &crate::state::AppState) -> gtk::Overlay {

@@ -1,6 +1,4 @@
 #[cfg(target_os = "linux")]
-use super::account::account_group;
-#[cfg(target_os = "linux")]
 use super::android::android_privacy_group;
 #[cfg(target_os = "linux")]
 use super::bound_rows::show_for;
@@ -37,12 +35,26 @@ pub fn privacy_section(state: &AppState) -> gtk::Box {
         let senses = senses_group(state);
         show_for(Runtime::Rosemary, &senses, state);
         section.append(&senses);
+        let yx = adw::PreferencesGroup::builder()
+            .title(tr("yx privacy (experimental)"))
+            .description(tr(
+                "yx blocks launch if an enabled privacy setting cannot be enforced.",
+            ))
+            .build();
+        yx.add(&switch_row(
+            state,
+            "block-microphone",
+            tr("Block my microphone"),
+        ));
+        let clipboard = switch_row(state, "private-clipboard", tr("Keep my clipboard private"));
+        clipboard.set_subtitle(tr("Keeps clipboard contents inside the yx process"));
+        yx.add(&clipboard);
+        show_for(Runtime::Yx, &yx, state);
+        section.append(&yx);
     }
     #[cfg(target_os = "linux")]
     section.append(&connections_group(state));
     section.append(&leftovers_group(state));
-    #[cfg(target_os = "linux")]
-    section.append(&account_group(state));
     section
 }
 

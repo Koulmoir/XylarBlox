@@ -50,7 +50,15 @@ fn show_action(
 ) {
     let action = PlayAction::for_client(state, client);
 
-    content.set_label(action.label());
+    let label = if cfg!(target_os = "linux")
+        && action == PlayAction::Install(Client::Player)
+        && state.runtime() == crate::state::Runtime::Yx
+    {
+        crate::localization::tr("Get yx")
+    } else {
+        action.label()
+    };
+    content.set_label(label);
     content.set_icon_name(action.icon_name());
 
     for style_class in ACTION_STYLE_CLASSES {

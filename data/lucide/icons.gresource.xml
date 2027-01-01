@@ -1,0 +1,42 @@
+<gresources>
+  <gresource prefix="/org/xylarblox/XylarBlox/icons">
+    <file alias="256x256/apps/org.xylarblox.XylarBlox.png">icons/hicolor/256x256/apps/org.xylarblox.XylarBlox.png</file>
+    <file>scalable/actions/xb-briefcase-business-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-check-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-chevron-right-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-copy-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-download-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-ellipsis-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-external-link-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-file-text-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-flask-conical-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-folder-open-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-gamepad-2-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-globe-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-hard-drive-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-house-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-layout-grid-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-lock-keyhole-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-maximize-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-mic-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-minus-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-monitor-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-panel-left-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-pin-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-play-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-plus-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-puzzle-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-refresh-cw-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-search-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-server-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-settings-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-shield-check-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-sliders-vertical-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-square-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-terminal-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-trash-2-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-triangle-alert-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-wrench-symbolic.symbolic.png</file>
+    <file>scalable/actions/xb-x-symbolic.symbolic.png</file>
+  </gresource>
+</gresources>

@@ -2,7 +2,7 @@ use crate::localization::tr;
 use crate::state::{AppState, Theme};
 use adw::prelude::*;
 
-pub fn settings_page(state: &AppState) -> gtk::Widget {
+pub fn settings_page(state: &AppState) -> crate::shell::Settings {
     let stack = adw::ViewStack::builder()
         .hexpand(true)
         .vexpand(true)
@@ -21,13 +21,13 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
         &crate::utils::scrollable(&general),
         Some("general"),
         tr("General"),
-        "preferences-system-symbolic",
+        "xb-settings-symbolic",
     );
     stack.add_titled_with_icon(
         &crate::utils::scrollable(&super::roblox_settings::roblox_settings_section(state)),
         Some("roblox"),
         "Roblox",
-        "video-display-symbolic",
+        "xb-monitor-symbolic",
     );
     crate::shell::settings(&stack, || {})
 }

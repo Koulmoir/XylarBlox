@@ -105,7 +105,7 @@ fn status_description(state: &AppState) -> String {
 
 fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
     let group = group(tr("Picture"));
-    let (frame_rate_row, custom_frame_rate_row) = frame_rate_rows(state);
+    let (frame_rate_row, custom_frame_rate_row) = frame_rate_rows(state, &[]);
     group.add(&frame_rate_row);
     group.add(&custom_frame_rate_row);
     group.add(&token_row(

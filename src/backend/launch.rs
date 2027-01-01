@@ -24,7 +24,8 @@ use nix::unistd::{Pid, getppid};
 use std::cell::RefCell;
 use std::ffi::{OsStr, OsString};
 use std::fs::{self, File};
-use std::io::Write;
+use std::io::{Read, Write};
+use std::os::fd::AsRawFd;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -97,6 +98,7 @@ impl SessionLog {
 
 #[derive(Default)]
 struct Companions {
+    yx: bool,
     rosemary: Option<RunningRosemary>,
     web_window: Option<WebWindow>,
     open_session: Option<OpenSession>,
@@ -379,6 +381,20 @@ pub fn run_android(
     )
 }
 
+pub fn run_yx(state: &AppState, command: Command) -> anyhow::Result<()> {
+    vpn_guard::ensure_connected(state)?;
+    start_process(
+        state,
+        Client::Player,
+        command,
+        SessionLog::starting_with("Runtime: yx (experimental)")?,
+        Companions {
+            yx: true,
+            ..Companions::default()
+        },
+    )
+}
+
 fn pacing_log_lines(command: &Command) -> String {
     [
         "ROSEMARY_METAL_PRESENTATION_MODE",
@@ -405,13 +421,16 @@ fn start_process(
     companions: Companions,
 ) -> anyhow::Result<()> {
     let Companions {
+        yx,
         rosemary,
         web_window,
         open_session,
         android_overlay,
     } = companions;
     let runs_on_rosemary = rosemary.is_some();
-    let inside_gamescope = if runs_on_rosemary {
+    let inside_gamescope = if yx {
+        false
+    } else if runs_on_rosemary {
         gamescope::is_used(state, client)
     } else {
         gamescope::is_used_on_android(state)
@@ -454,6 +473,22 @@ fn start_process(
         core_dumps::forbid(&mut command);
     }
     end_when_xylarblox_ends(&mut command);
+    let ready_pipe = if yx {
+        let (reader, writer) = std::io::pipe()?;
+        let fd = writer.as_raw_fd();
+        command.env("YX_READY", fd.to_string());
+        unsafe {
+            command.pre_exec(move || {
+                if nix::libc::fcntl(fd, nix::libc::F_SETFD, 0) == -1 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                Ok(())
+            });
+        }
+        Some((reader, writer))
+    } else {
+        None
+    };
     let started_at = Instant::now();
 
     let mut child = match command.spawn() {
@@ -480,12 +515,37 @@ fn start_process(
     remember_who_shares_the_server();
     state.set_client_graphics_started(client, false);
     state.set_client_running(client, true);
+    RUNNING_ROBLOX.replace(Some(RunningRoblox {
+        process_group: process,
+        gamescope_directory: gamescope_session
+            .as_ref()
+            .map(|session| session.path().to_owned()),
+        rosemary,
+    }));
+    state.set_roblox_graphics_started(false);
+    state.set_running_client(client);
+    state.set_running(true);
+    if let Some((mut reader, writer)) = ready_pipe {
+        drop(writer);
+        let (sender, receiver) = async_channel::bounded(1);
+        std::thread::spawn(move || {
+            let mut shown = [0];
+            let ready = reader.read_exact(&mut shown).is_ok() && shown == *b"k";
+            let _ = sender.send_blocking(ready);
+        });
+        let state = state.clone();
+        glib::spawn_future_local(async move {
+            if matches!(receiver.recv().await, Ok(true)) && is_still_running(process) {
+                state.set_roblox_graphics_started(true);
+            }
+        });
+    }
     vpn_guard::close_roblox_without_a_vpn(state);
     memory_limit::close_roblox_above_the_limit(state, client, process);
     if tuning(state).spends_more_processor_power() {
         power_profile::hold_fastest();
     }
-    if runs_on_rosemary
+    if (runs_on_rosemary || yx)
         && state.game_mode()
         && !launch_wrapper_for(state, client).contains(game_mode::WRAPPER)
     {
@@ -526,6 +586,7 @@ fn start_process(
         }
         let _ = output_finished.await;
         if !server_is_still_used {
+        if !yx {
             clean_up(&state, runs_on_rosemary).await;
         }
         lock_session(&state, open_session).await;
@@ -546,7 +607,9 @@ fn start_process(
             if measure && state.session_reports() {
                 report.show(
                     &state,
-                    if runs_on_rosemary {
+                    if yx {
+                        "yx"
+                    } else if runs_on_rosemary {
                         "Rosemary"
                     } else {
                         "Android"
@@ -725,6 +788,10 @@ pub fn stop_roblox(client: Client) {
             std::thread::spawn(move || stopping.wait());
         }
     });
+}
+
+pub fn has_primary_process() -> bool {
+    RUNNING_ROBLOX.with_borrow(Option::is_some)
 }
 
 fn stop_inside_gamescope(process_group: i32, directory: PathBuf) {

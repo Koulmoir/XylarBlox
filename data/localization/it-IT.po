@@ -65,10 +65,6 @@ msgstr "Va dritto su Roblox Studio"
 msgid "Goes straight into this Roblox game"
 msgstr "Va dritto in questo gioco di Roblox"
 
-#: src/backend/destination.rs
-msgid "Searching {region_label} for a server"
-msgstr "Cerco un server in {region_label}"
-
 #: src/backend/diagnostics.rs
 msgid "Gathering diagnostics"
 msgstr "Raccolgo i dati di diagnostica"
@@ -907,20 +903,8 @@ msgid "Joining"
 msgstr "Ingresso"
 
 #: src/pages/servers/mod.rs
-msgid "Games you start here look for a server in your region through RoValra (apis.rovalra.com). It learns which game and region you want, never your account."
-msgstr "I giochi che avvii da qui cercano un server nella tua regione tramite RoValra (apis.rovalra.com). RoValra viene a sapere quale gioco e quale regione vuoi, mai il tuo account."
-
-#: src/pages/servers/mod.rs
 msgid "Not available at the moment"
 msgstr "Al momento non disponibile"
-
-#: src/pages/servers/region_row.rs
-msgid "Any"
-msgstr "Qualsiasi"
-
-#: src/pages/servers/region_row.rs
-msgid "Server region"
-msgstr "Regione del server"
 
 #: src/pages/servers/time_since.rs
 msgid "{minutes} min ago"
@@ -958,6 +942,58 @@ msgstr "Account Roblox"
 msgid "Account"
 msgstr "Account"
 
+#: src/pages/settings/desktop.rs
+msgid "Accounts"
+msgstr "Account"
+
+#: src/pages/settings/account.rs
+msgid "Roblox profiles"
+msgstr "Profili Roblox"
+
+#: src/pages/settings/account.rs
+msgid "Primary profile"
+msgstr "Profilo principale"
+
+#: src/pages/settings/account.rs
+msgid "Profile for the next window"
+msgstr "Profilo per la prossima finestra"
+
+#: src/pages/settings/account.rs
+msgid "Open window"
+msgstr "Apri finestra"
+
+#: src/pages/settings/account.rs
+msgid "Add profile"
+msgstr "Aggiungi profilo"
+
+#: src/pages/settings/account.rs
+msgid "Profile name"
+msgstr "Nome del profilo"
+
+#: src/pages/settings/account.rs
+msgid "Roblox username (optional)"
+msgstr "Nome utente Roblox (facoltativo)"
+
+#: src/pages/settings/account.rs
+msgid "Save"
+msgstr "Salva"
+
+#: src/backend/accounts.rs
+msgid "Enter a Roblox username using letters, numbers or underscores."
+msgstr "Inserisci un nome utente Roblox con lettere, numeri o trattini bassi."
+
+#: src/backend.rs
+msgid "Finish signing in inside the Roblox window while multiple profiles are open."
+msgstr "Quando sono aperti più profili, completa l'accesso nella finestra di Roblox."
+
+#: src/pages/settings/account.rs
+msgid "Add a profile with a name you recognize, then open Roblox and sign in to that account."
+msgstr "Aggiungi un profilo con un nome riconoscibile, poi apri Roblox e accedi con quell'account."
+
+#: src/pages/settings/account.rs
+msgid "Rosemary profiles require the XylarBlox prefix."
+msgstr "I profili Rosemary richiedono il prefix di XylarBlox."
+
 #: src/pages/settings/account.rs
 msgid "Play side by side"
 msgstr "Gioca fianco a fianco"
@@ -975,8 +1011,8 @@ msgid "Each account keeps its own sign-in"
 msgstr "Ogni account mantiene il proprio accesso"
 
 #: src/pages/settings/account.rs
-msgid "Add another account, with a name only you see"
-msgstr "Aggiungi un altro account, con un nome che vedi solo tu"
+msgid "Add account"
+msgstr "Aggiungi account"
 
 #: src/pages/settings/account.rs
 msgid "Remove {account}"

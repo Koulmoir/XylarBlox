@@ -18,7 +18,7 @@ pub fn environment_variables_group(
     property: &'static str,
 ) -> adw::PreferencesGroup {
     let add_button = gtk::Button::builder()
-        .icon_name("list-add-symbolic")
+        .icon_name("xb-plus-symbolic")
         .tooltip_text(tr("New variable"))
         .css_classes(["flat"])
         .valign(gtk::Align::Center)
@@ -70,7 +70,7 @@ fn add_variable_row(
         .valign(gtk::Align::Center)
         .build();
     let remove_button = gtk::Button::builder()
-        .icon_name("user-trash-symbolic")
+        .icon_name("xb-trash-2-symbolic")
         .tooltip_text(tr("Delete variable"))
         .css_classes(["flat"])
         .valign(gtk::Align::Center)

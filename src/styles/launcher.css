@@ -1,0 +1,382 @@
+.launcher-shell {
+  --glass-surface: alpha(@headerbar_bg_color, 0.32);
+  --glass-button: alpha(@window_fg_color, 0.07);
+  --glass-edge: alpha(@window_fg_color, 0.14);
+  --glass-highlight: alpha(white, 0.09);
+  --rail-fill: alpha(@headerbar_bg_color, 0.94);
+  --rail-line: alpha(@window_fg_color, 0.12);
+  --rail-ink: @window_fg_color;
+  --rail-muted: alpha(@window_fg_color, 0.66);
+  --rail-hover: alpha(@window_fg_color, 0.08);
+  --rail-accent: var(--wallpaper-accent, @accent_color);
+  --rail-active: alpha(var(--rail-accent), 0.18);
+}
+
+.launcher-search {
+  min-height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--rail-line);
+  border-radius: 11px;
+  background: var(--rail-hover);
+}
+
+.launcher-search:focus-within { border-color: var(--rail-accent); }
+
+.launcher-shell .launcher-search entry,
+.launcher-shell .launcher-search searchentry {
+  min-height: 34px;
+  min-width: 90px;
+  padding: 0;
+  color: var(--rail-ink);
+  background: none;
+  border: none;
+  box-shadow: none;
+  outline: none;
+}
+
+.launcher-shell avatar.profile-avatar {
+  color: var(--rail-ink);
+  background: var(--rail-hover);
+  border: 1px solid var(--rail-line);
+  border-radius: 999px;
+}
+
+.launcher-shell avatar.profile-avatar > image,
+.launcher-shell avatar.profile-avatar > label {
+  border-radius: 999px;
+}
+
+.launcher-shell .launcher-search text.search,
+.launcher-search text,
+.launcher-search image { color: var(--rail-ink); }
+
+.launcher-search .search-shortcut {
+  color: var(--rail-muted);
+  font-size: 11px;
+  padding: 2px 6px;
+  border: 1px solid var(--rail-line);
+  border-radius: 5px;
+}
+
+.launcher-shell button.rail-toggle {
+  margin: 8px 0 0 12px;
+  border: 1px solid var(--rail-line);
+  border-radius: 10px;
+  background: var(--rail-hover);
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  color: var(--rail-ink);
+}
+
+.launcher-shell .window-traffic { margin-top: 12px; margin-right: 14px; }
+
+.launcher-shell .window-traffic button.traffic-light:not(.flat):not(.link):not(.tab) {
+  min-width: 25px;
+  min-height: 25px;
+  background: var(--rail-hover);
+  color: var(--rail-muted);
+  border: none;
+  box-shadow: none;
+}
+
+.launcher-shell .window-traffic button.traffic-light:hover:not(.flat):not(.link):not(.tab) {
+  background: var(--rail-active);
+  color: var(--rail-ink);
+}
+
+.launcher-shell .window-traffic button.traffic-close:hover:not(.flat):not(.link):not(.tab) {
+  background: #b52e53;
+  color: white;
+}
+
+.navigation-rail {
+  min-width: 178px;
+  margin: 5px 0 12px 12px;
+  padding: 11px 9px;
+  background-color: var(--glass-surface);
+  background-image: linear-gradient(155deg, var(--glass-highlight), transparent 68%);
+  border: 1px solid var(--glass-edge);
+  border-radius: 20px;
+  box-shadow: inset 0 1px var(--glass-highlight), 0 8px 20px alpha(black, 0.11);
+}
+
+.navigation-rail.compact { min-width: 47px; }
+.rail-items { padding: 1px 2px 6px; }
+
+.launcher-shell button.rail-item,
+.launcher-shell button.rail-item:hover,
+.launcher-shell button.rail-item:checked {
+  min-height: 39px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--rail-ink);
+}
+
+.launcher-shell button.rail-item:hover { background-color: var(--rail-hover); }
+.launcher-shell button.rail-item:checked { background-color: var(--rail-active); }
+.launcher-shell button.rail-item label { color: var(--rail-ink); font-weight: 580; }
+.launcher-shell button.rail-item:checked label { font-weight: 720; }
+
+.rail-icon {
+  min-width: 25px;
+  min-height: 25px;
+  color: var(--rail-muted);
+}
+
+.rail-icon image { margin: 4px; }
+.rail-item:checked .rail-icon { color: var(--rail-accent); }
+
+.launcher-shell button.rail-discord,
+.launcher-shell button.rail-discord:hover {
+  margin: 9px 1px 0;
+  min-width: 24px;
+  background: #5865f2;
+  color: #ffffff;
+}
+
+.launcher-shell button.rail-discord:hover { background: #4553cf; }
+.launcher-shell button.rail-discord label { color: #ffffff; font-weight: 720; }
+.launcher-shell .rail-discord .rail-icon { color: #ffffff; }
+
+.launcher-shell .client-surface {
+  margin: 11px 16px;
+  padding: 9px 14px;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
+.launcher-shell .home-logo { margin-bottom: 4px; }
+
+.monochrome .launcher-shell .home-logo.player-icon,
+.mac-tahoe .launcher-shell .home-logo.player-icon {
+  filter: brightness(0.15);
+}
+
+.launcher-shell .client-surface .title-1 {
+  color: var(--rail-ink);
+  font-size: 37px;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+
+.launcher-shell .client-surface .play-launch.pill:not(.flat):not(.link):not(.tab) {
+  min-height: 32px;
+  min-width: 128px;
+  border-radius: 999px;
+}
+
+.launcher-shell .client-surface button.open-logs {
+  min-height: 21px;
+  padding: 1px 10px;
+}
+
+.launcher-shell .settings-page stack > scrolledwindow > viewport > clamp,
+.launcher-shell .settings-page > scrolledwindow > viewport > clamp {
+  margin: 19px 15px;
+}
+
+.monochrome .launcher-shell {
+  --glass-surface: alpha(white, 0.40);
+  --glass-button: alpha(white, 0.45);
+  --glass-edge: alpha(#53637b, 0.19);
+  --glass-highlight: alpha(white, 0.54);
+  --rail-fill: #fdfdfd;
+  --rail-line: #e2e4e8;
+  --rail-ink: #222831;
+  --rail-muted: #56606e;
+  --rail-hover: #eff1f4;
+  --rail-active: #e8ebf0;
+  --rail-accent: #3e4c61;
+  color: var(--rail-ink);
+  background: #f5f6f8;
+}
+
+.monochrome .launcher-workspace {
+  background-color: #fafbfc;
+  background-image:
+    radial-gradient(ellipse at 42% 45%, #fafbfc 0%, alpha(#fafbfc, 0.92) 32%, transparent 76%),
+    repeating-linear-gradient(142deg, transparent 0px, transparent 38px, alpha(#718099, 0.09) 39px, transparent 40px, transparent 66px),
+    radial-gradient(ellipse at 100% 0%, #ebeff5 0%, transparent 58%),
+    radial-gradient(ellipse at 0% 100%, #eef1f6 0%, transparent 51%);
+}
+
+.monochrome .launcher-shell label,
+.monochrome .launcher-shell row .title,
+.monochrome .launcher-shell text {
+  color: var(--rail-ink);
+}
+
+.monochrome .launcher-shell .dim-label,
+.monochrome .launcher-shell .dimmed,
+.monochrome .launcher-shell row .subtitle,
+.monochrome .launcher-shell preferencesgroup label.description {
+  color: var(--rail-muted);
+}
+
+.monochrome .launcher-shell label.error,
+.monochrome .launcher-shell row.error .title { color: #a12547; }
+.monochrome .launcher-shell label.success { color: #206652; }
+.monochrome .launcher-shell label.warning { color: #86521b; }
+.monochrome .launcher-shell .rail-discord label { color: white; }
+.monochrome .launcher-shell .client-surface .open-logs,
+.monochrome .launcher-shell .client-surface .open-logs label { color: var(--rail-accent); }
+.monochrome .launcher-shell button.flat:not(.rail-item):hover { background-color: var(--rail-hover); }
+.monochrome .launcher-shell button:focus-visible { outline-color: var(--rail-accent); }
+
+.monochrome .launcher-shell entry,
+.monochrome .launcher-shell spinbutton,
+.monochrome .launcher-shell inline-view-switcher toggle-group,
+.monochrome .launcher-shell .runtime-chooser {
+  border: 1px solid var(--rail-line);
+  border-radius: 11px;
+  background: #fdfdfd;
+  color: var(--rail-ink);
+}
+
+.monochrome .launcher-shell inline-view-switcher toggle,
+.monochrome .launcher-shell .runtime-chooser button.flat,
+.monochrome .launcher-shell .runtime-chooser .locked-runtime {
+  color: var(--rail-muted);
+}
+
+.monochrome .launcher-shell inline-view-switcher toggle:checked,
+.monochrome .launcher-shell .runtime-chooser button.flat:hover { background: var(--rail-active); }
+
+.monochrome .launcher-shell .play-launch.suggested-action,
+.monochrome .launcher-shell .play-launch.suggested-action:hover {
+  background: #303c50;
+  border-color: #303c50;
+  color: #ffffff;
+  box-shadow: 0 4px 11px alpha(#3e4c61, 0.21);
+}
+
+.monochrome .launcher-shell .play-launch.suggested-action:hover { background: #202b3d; }
+.monochrome .launcher-shell .play-launch.suggested-action label { color: #ffffff; }
+
+.monochrome .launcher-shell list.boxed-list,
+.monochrome .launcher-shell list.boxed-list-separate > row,
+.monochrome .launcher-shell .card {
+  background: #fff;
+  border-color: var(--rail-line);
+  color: var(--rail-ink);
+}
+
+.monochrome .launcher-shell list.boxed-list > row { border-color: var(--rail-line); }
+.monochrome .launcher-shell list.boxed-list > row.activatable:hover { background: var(--rail-hover); }
+.monochrome .launcher-shell switch { background: #e3e7ed; border-color: #cbd2dc; }
+.monochrome .launcher-shell switch:checked { background: #495c76; border-color: #495c76; }
+.monochrome .launcher-shell switch > slider { background: #fff; }
+.monochrome .launcher-shell scale > trough { background: #e3e7ed; }
+.monochrome .launcher-shell scale > trough > highlight,
+.monochrome .launcher-shell scale > trough > slider { background: #495c76; }
+.monochrome .launcher-shell scrollbar > range > trough > slider { background: #aeb8c6; }
+.monochrome .launcher-shell scrollbar > range > trough > slider:hover { background: #8794a7; }
+
+
+.launcher-shell .settings-sections {
+  margin: 16px 12px 0;
+}
+
+.monochrome .launcher-shell .launcher-search entry,
+.monochrome .launcher-shell .launcher-search text.search {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.monochrome .launcher-shell entry placeholder,
+.monochrome .launcher-shell searchentry placeholder { color: #56606e; }
+
+.monochrome .launcher-shell popover > contents,
+.monochrome .launcher-shell popover > arrow {
+  background: #fdfdfd;
+  border-color: var(--rail-line);
+  color: var(--rail-ink);
+}
+
+.monochrome .launcher-shell popover row:hover,
+.monochrome .launcher-shell popover row:selected {
+  background: var(--rail-active);
+  color: var(--rail-ink);
+}
+
+
+.monochrome .launcher-shell preferencesgroup > box > box.header label.title,
+.monochrome .launcher-shell preferencesgroup > box > box.header label.heading {
+  color: var(--rail-ink);
+}
+
+.monochrome .launcher-shell preferencesgroup > box > box.header label.description,
+.monochrome .launcher-shell preferencesgroup > box > box.header > box.labels > label.body,
+.monochrome .launcher-shell preferencespage > scrolledwindow > viewport > clamp > box > label.description {
+  color: var(--rail-muted);
+}
+
+.mac-tahoe .launcher-shell {
+  --rail-fill: alpha(@window_bg_color, 0.62);
+}
+
+.launcher-shell .launcher-search placeholder,
+.launcher-shell .launcher-home entry placeholder {
+  color: var(--rail-muted);
+  opacity: 1;
+}
+
+.settings-search-panel {
+  margin: 15px 15px 0;
+}
+
+.launcher-search entry image.left, .launcher-search searchentry image.left {
+  -gtk-icon-source: -gtk-icontheme("xb-search-symbolic");
+}
+
+.mac-tahoe .launcher-shell {
+  --glass-surface: alpha(white, 0.24);
+  --glass-button: alpha(white, 0.22);
+  --glass-highlight: alpha(white, 0.40);
+}
+
+.monochrome .launcher-shell .downloads-workspace {
+  background: @window_bg_color;
+  color: @window_fg_color;
+}
+
+.monochrome .launcher-shell .downloads-workspace label {
+  color: @window_fg_color;
+}
+
+.monochrome .launcher-shell .downloads-workspace .dim-label {
+  color: #a8a8a8;
+}
+
+.monochrome .launcher-shell .downloads-workspace button.flat:hover {
+  background: alpha(white, 0.1);
+}
+
+
+.launcher-shell .settings-sections > button,
+.launcher-shell .settings-page row button:not(.link):not(.destructive-action):not(.suggested-action):not(.circular) {
+  border: 1px solid var(--glass-edge);
+  border-radius: 12px;
+  background-color: var(--glass-surface);
+  background-image: linear-gradient(150deg, var(--glass-highlight), var(--glass-button) 85%);
+  box-shadow: inset 0 1px var(--glass-highlight), 0 3px 8px alpha(black, 0.13);
+  color: var(--rail-ink);
+}
+
+.launcher-shell .settings-sections > button:hover,
+.launcher-shell .settings-page row button:not(.link):not(.destructive-action):not(.suggested-action):not(.circular):hover {
+  background-color: var(--rail-hover);
+  border-color: alpha(var(--rail-accent), 0.45);
+}
+
+.launcher-shell .settings-sections > button:active,
+.launcher-shell .settings-page row button:not(.link):not(.destructive-action):not(.suggested-action):not(.circular):active {
+  background-color: var(--rail-active);
+  box-shadow: inset 0 1px 3px alpha(black, 0.10);
+}

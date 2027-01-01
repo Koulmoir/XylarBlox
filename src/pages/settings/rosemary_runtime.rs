@@ -147,7 +147,7 @@ fn show_prefix_status(
     let (subtitle, icon_name, is_healthy) = match action {
         PrefixAction::InstallDarwinBase => (
             tr("No Darwin base yet").to_owned(),
-            "dialog-warning-symbolic",
+            "xb-triangle-alert-symbolic",
             false,
         ),
         PrefixAction::UpdateDarwinBase => (
@@ -155,12 +155,12 @@ fn show_prefix_status(
                 "Darwin base {version} is out and arrives at the next launch",
                 version = state.newer_darwin_base()
             ),
-            "software-update-available-symbolic",
+            "xb-refresh-cw-symbolic",
             true,
         ),
         PrefixAction::RepairPrefix => (
             tr("Darwin base ready").to_owned(),
-            "object-select-symbolic",
+            "xb-check-symbolic",
             true,
         ),
     };

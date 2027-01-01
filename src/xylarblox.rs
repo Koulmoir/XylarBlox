@@ -1,7 +1,6 @@
 use crate::backend::{self, LaunchRequest};
 use crate::components::close_roblox_dialog::confirm_closing_roblox;
 use crate::components::error_dialog::show_errors_from;
-use crate::components::header::bar;
 use crate::components::launch_window::{launch_window, present_unless_launch_finishes_soon};
 use crate::components::logs_dialog::logs_dialog;
 use crate::components::open_link_dialog::ask_before_opening_link;
@@ -33,7 +32,7 @@ const PROPERTIES_THAT_DECIDE_STAYING_OPEN: [&str; 6] = [
     "hide-launcher-while-playing",
     "close-window-during-game",
 ];
-const PROPERTIES_THAT_DECIDE_TRAY_ICON: [&str; 2] = ["run-in-background", "launch-mode"];
+const PROPERTIES_THAT_DECIDE_TRAY_ICON: [&str; 3] = ["run-in-background", "launch-mode", "running"];
 
 const SHORTCUTS: [(&str, &str); 6] = [
     ("app.show-home", "<Control>1"),
@@ -188,6 +187,12 @@ impl XylarBlox {
     pub fn activate(self: &Rc<Self>) {
         #[cfg(target_os = "linux")]
         if self.state.roblox_menu_open() && !self.state.is_running(Client::Player) {
+        if self.state.running() {
+            self.show(Page::Settings);
+            return;
+        }
+        #[cfg(target_os = "linux")]
+        if self.state.roblox_menu_open() && !self.state.running() {
             self.custom_ui.present();
             return;
         }
@@ -400,7 +405,9 @@ impl XylarBlox {
     }
 
     fn wants_tray_icon(&self) -> bool {
-        self.state.run_in_background() || self.state.launch_mode() == LaunchMode::LaunchRoblox
+        self.state.run_in_background()
+            || self.state.launch_mode() == LaunchMode::LaunchRoblox
+            || (cfg!(target_os = "linux") && self.state.running())
     }
 
     fn should_keep_running_without_window(&self) -> bool {
@@ -449,25 +456,25 @@ impl XylarBlox {
     }
 }
 
-fn add_pages(pages: &ViewStack, state: &AppState) {
+fn add_pages(pages: &ViewStack, state: &AppState, settings: &gtk::Box) {
     pages.add_titled_with_icon(
         &home_page(state),
         Some(Page::Home.name()),
         tr("Home"),
-        "go-home-symbolic",
+        "xb-house-symbolic",
     );
     let servers = pages.add_titled_with_icon(
         &servers_page(state),
         Some(Page::Servers.name()),
         tr("Servers"),
-        "network-server-symbolic",
+        "xb-server-symbolic",
     );
     show_only_while_roblox_is_selected(&servers, state);
     pages.add_titled_with_icon(
-        &settings_page(state),
+        settings,
         Some(Page::Settings.name()),
         tr("Settings"),
-        "emblem-system-symbolic",
+        "xb-settings-symbolic",
     );
 
     #[cfg(target_os = "linux")]
@@ -480,7 +487,7 @@ fn add_downloads_page(pages: &ViewStack, state: &AppState) {
         &crate::pages::downloads::downloads_page(state),
         Some(Page::Downloads.name()),
         tr("Downloads"),
-        "folder-download-symbolic",
+        "xb-download-symbolic",
     );
     let show_while_useful = glib::clone!(
         #[weak]
@@ -504,11 +511,16 @@ fn prepare_window(window: &ApplicationWindow, state: &AppState, pages: &ViewStac
     if window.content().is_some() {
         return;
     }
-    add_pages(pages, state);
+    let settings = settings_page(state);
+    add_pages(pages, state, &settings.content);
     let toolbar_view = ToolbarView::new();
-    toolbar_view.add_top_bar(&bar(pages, state));
+    crate::shell::layout(
+        &toolbar_view,
+        pages,
+        &settings,
+        &workspace_slide(pages, state),
+    );
     toolbar_view.add_top_bar(&update_banner(state));
-    toolbar_view.set_content(Some(&workspace_slide(pages, state)));
 
     #[cfg(target_os = "linux")]
     toolbar_view.add_bottom_bar(&crate::components::download_bar::download_bar(
@@ -532,8 +544,8 @@ fn window(app: &Application, state: &AppState, pages: &ViewStack) -> Application
     let window = ApplicationWindow::builder()
         .application(app)
         .title(crate::APP_TITLE)
-        .default_width(800)
-        .default_height(600)
+        .default_width(920)
+        .default_height(720)
         .hide_on_close(true)
         .build();
 

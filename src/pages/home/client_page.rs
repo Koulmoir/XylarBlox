@@ -13,7 +13,9 @@ use crate::state::{AppState, Client};
 use adw::prelude::*;
 
 pub fn client_page(state: &AppState, client: Client) -> gtk::Widget {
-    let logo = app_icon(client, 128);
+    let logo = app_icon(client, 112);
+    logo.set_halign(gtk::Align::Center);
+    logo.add_css_class("home-logo");
 
     let title = gtk::Label::builder()
         .label(client.home_title())
@@ -40,8 +42,8 @@ pub fn client_page(state: &AppState, client: Client) -> gtk::Widget {
     if client == Client::Player {
         content.append(&playtime_label(state));
     }
-    content.append(&logs_button);
     content.append(&play_button);
+    content.append(&logs_button);
     #[cfg(not(target_os = "macos"))]
     content.append(&cancel_button(state));
     #[cfg(target_os = "linux")]

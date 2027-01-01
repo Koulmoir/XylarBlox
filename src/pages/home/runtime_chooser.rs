@@ -57,7 +57,7 @@ fn only_rosemary() -> gtk::Box {
         .spacing(6)
         .css_classes(["locked-runtime"])
         .build();
-    name.append(&gtk::Image::from_icon_name("system-lock-screen-symbolic"));
+    name.append(&gtk::Image::from_icon_name("xb-lock-keyhole-symbolic"));
     name.append(&gtk::Label::new(Some(Runtime::Rosemary.label())));
     let locked = gtk::Box::builder()
         .css_classes([GLASS_STYLE])

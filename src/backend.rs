@@ -1,4 +1,5 @@
 mod account;
+mod account_identity;
 mod accounts;
 mod after_playing;
 mod android;
@@ -51,7 +52,6 @@ mod performance;
 mod power_profile;
 mod prefix;
 mod privacy_limits;
-mod regions;
 mod release_channel;
 mod req_agent;
 mod return_to_menu;
@@ -85,6 +85,7 @@ mod web_window;
 #[cfg(target_os = "linux")]
 mod window_borders;
 mod xylarblox_rosemary;
+mod yx;
 
 use crate::localization::{tr, tr_format};
 #[cfg(test)]
@@ -164,11 +165,10 @@ pub use vkintox::{
 };
 pub use vr_access::missing as missing_vr_access;
 
-pub const ROVALRA_IS_ENABLED: bool = true;
 pub const ROBLOX_ENDS_WITH_XYLARBLOX: bool = true;
 
 use crate::state::{
-    AppState, Client, Regions, RobloxSetting, Runtime, SAME_RUNNER_AS_PLAYER, SettingValue,
+    AppState, Client, RobloxSetting, Runtime, SAME_RUNNER_AS_PLAYER, SettingValue,
     XYLARBLOX_PREFIX, XYLARBLOX_RUNNER,
 };
 use crate::utils::is_executable_file;
@@ -194,6 +194,12 @@ pub fn initialize(state: &AppState) {
         roblox_settings::refresh(state)
     });
     state.connect_notify_local(Some("runtime"), |state, _| refresh(state));
+    state.connect_running_notify(|state| {
+        if !state.running() {
+            state.set_next_account("");
+            account_identity::identify(state);
+        }
+    });
     video_themes::follow(state);
     updater::initialize(state);
     xylarblox_rosemary::look_for_update(state);
@@ -219,6 +225,7 @@ pub fn initialize(state: &AppState) {
     gpus::list_once_the_window_is_drawn(state);
     refresh(state);
     refresh_desktop_entries();
+    account_identity::identify(state);
     if state.first_launch() {
         prefer_an_installed_runner(state);
     }
@@ -241,6 +248,10 @@ pub fn refresh(state: &AppState) {
             roblox::installed_release(Client::Player).map(|release| release.version)
         }
         Runtime::Android => android::installed_roblox_version(),
+        Runtime::Yx => yx::installed()
+            .then(|| roblox::installed_release(Client::Player))
+            .flatten()
+            .map(|release| release.version),
     };
     state.set_roblox_installed(installed_roblox.is_some());
     state.set_roblox_version(installed_roblox.unwrap_or_default());
@@ -295,6 +306,10 @@ fn update_darwin_base_before_launch(
 
 pub fn install(state: &AppState, client: Client) {
     if state.busy() {
+        return;
+    }
+    if state.runtime() == Runtime::Yx && client == Client::Player {
+        yx::install(state);
         return;
     }
     if plays_on_android(state) && client == Client::Player {
@@ -420,6 +435,7 @@ pub fn runtime_record(runtime: Runtime) -> Option<String> {
     match runtime {
         Runtime::Rosemary => xylarblox_rosemary::recorded_version(),
         Runtime::Android => android::engine::recorded(),
+        Runtime::Yx => None,
     }
 }
 
@@ -436,7 +452,7 @@ pub fn update_darwin_base(state: &AppState) {
 }
 
 pub fn play(state: &AppState) {
-    if state.custom_ui() && state.roblox_installed() && !plays_on_android(state) {
+    if state.custom_ui() && state.roblox_installed() && state.runtime() == Runtime::Rosemary {
         state.set_roblox_menu_open(true);
     } else {
         open_roblox(state);
@@ -453,7 +469,13 @@ pub fn sign_in_to_roblox(state: &AppState) {
     }
     state.set_roblox_people_problem("");
     open_roblox(state);
-    sign_in_watch::close_roblox_once_signed_in(state);
+    if state.runtime() != Runtime::Yx {
+        sign_in_watch::close_roblox_once_signed_in(state);
+    }
+}
+
+pub fn update_yx_runtime(state: &AppState) {
+    yx::update(state);
 }
 
 pub fn launch(state: &AppState, request: LaunchRequest) {
@@ -465,17 +487,24 @@ pub fn launch(state: &AppState, request: LaunchRequest) {
 }
 
 fn runs_on_rosemary(state: &AppState, client: Client) -> bool {
-    client == Client::Studio || !plays_on_android(state)
+    client == Client::Studio || state.runtime() == Runtime::Rosemary
 }
 
 pub fn running_roblox_takes(state: &AppState, request: &LaunchRequest) -> bool {
     request.sign_in_link().is_some()
         && state.is_running(request.client())
-        && runs_on_rosemary(state, request.client())
+        && (runs_on_rosemary(state, request.client())
+            || has_multiple_player_windows(state, request))
 }
 
 pub fn hand_to_running_roblox(state: &AppState, request: &LaunchRequest) -> bool {
     let client = request.client();
+    if request.sign_in_link().is_some() && has_multiple_player_windows(state, request) {
+        state.report_error(tr(
+            "Finish signing in inside the Roblox window while multiple profiles are open.",
+        ));
+        return true;
+    }
     let Some(link) = request
         .sign_in_link()
         .filter(|_| state.is_running(client) && runs_on_rosemary(state, client))
@@ -488,19 +517,12 @@ pub fn hand_to_running_roblox(state: &AppState, request: &LaunchRequest) -> bool
     true
 }
 
+fn has_multiple_player_windows(state: &AppState, request: &LaunchRequest) -> bool {
+    request.client() == Client::Player && !state.accounts_playing_beside().is_empty()
+}
+
 pub fn join_game(state: &AppState, place_id: u64) {
-    let region_key = state.preferred_region();
-    let destination = if !ROVALRA_IS_ENABLED || region_key.is_empty() {
-        Destination::AnyServer { place_id }
-    } else {
-        Destination::ServerInRegion {
-            place_id,
-            region_label: state.regions().label_of(&region_key),
-            avoided_job_ids: state.server_history().job_ids_in(place_id),
-            region_key,
-        }
-    };
-    start_playing(state, destination);
+    start_playing(state, Destination::AnyServer { place_id });
 }
 
 pub fn rejoin_server(state: &AppState, place_id: u64, job_id: &str) {
@@ -515,18 +537,6 @@ pub fn rejoin_server(state: &AppState, place_id: u64, job_id: &str) {
 
 pub fn open_link(state: &AppState, link: String) {
     start_playing(state, Destination::Link(link));
-}
-
-pub fn load_regions(state: &AppState) {
-    if !ROVALRA_IS_ENABLED || !state.regions().0.is_empty() {
-        return;
-    }
-
-    let state = state.clone();
-    run_quietly(regions::available, move |regions| match regions {
-        Ok(regions) => state.set_regions(Regions(regions)),
-        Err(error) => eprintln!("Couldn't get the list of regions: {error:#}"),
-    });
 }
 
 pub use roblox_settings::pending_frame_rate;
@@ -567,6 +577,30 @@ pub fn account_names(state: &AppState) -> Vec<String> {
     accounts::names(state)
 }
 
+pub fn current_account(state: &AppState) -> String {
+    accounts::current(state)
+}
+
+pub fn account_username(state: &AppState, profile: &str) -> Option<String> {
+    accounts::username(state, profile)
+}
+
+pub fn set_account_username(state: &AppState, profile: &str, username: &str) {
+    accounts::set_username(state, profile, username);
+}
+
+pub fn identify_current_account(state: &AppState) {
+    account_identity::identify(state);
+}
+
+pub fn sign_in_to_profile(state: &AppState) {
+    if state.busy() || state.running() {
+        return;
+    }
+    open_roblox(state);
+    account_identity::watch_sign_in(state);
+}
+
 pub fn add_account(state: &AppState, name: &str) {
     accounts::add(state, name);
 }
@@ -580,8 +614,8 @@ pub fn remove_current_account(state: &AppState) {
 }
 
 pub fn accounts_beside(state: &AppState) -> Vec<String> {
-    let current = state.account();
-    account_names(state)
+    let current = accounts::current(state);
+    accounts::names(state)
         .into_iter()
         .filter(|name| *name != current)
         .collect()
@@ -627,6 +661,10 @@ fn start_playing(state: &AppState, destination: Destination) {
     if state.busy() || state.is_running(Client::Player) {
         return;
     }
+    if state.runtime() == Runtime::Yx {
+        yx::start_playing(state, destination);
+        return;
+    }
     if plays_on_android(state) {
         android::start_playing(state, destination);
         return;
@@ -669,17 +707,13 @@ fn start_playing(state: &AppState, destination: Destination) {
             progress.step(tr("Putting mods in place"));
             mods::prepare(&mod_settings)?;
             let vr_session = vr_settings.map(|settings| vr::prepare(settings, &rosemary));
-            let launch = destination.resolve(progress);
             progress.ensure_not_cancelled()?;
-            Ok((launch, vr_session, runner))
+            Ok((destination.into_uri(), vr_session, runner))
         },
-        move |state, (launch, vr_session, runner)| {
+        move |state, (uri, vr_session, runner)| {
             refresh(state);
-            if let Some(picked_server) = launch.picked_server {
-                server_history::expect_join_to(picked_server);
-            }
             if let Err(error) =
-                launch::start_roblox(state, &runner, launch.uri.as_deref(), vr_session.as_ref())
+                launch::start_roblox(state, &runner, uri.as_deref(), vr_session.as_ref())
             {
                 state.report_error(&format!("{error:#}"));
             }
@@ -834,7 +868,7 @@ pub fn change_ai_tool(
 pub fn boost_effect(state: &AppState) -> BoostEffect {
     match state.runtime() {
         Runtime::Rosemary => launch::tuning(state).boost_effect(),
-        Runtime::Android => BoostEffect::ShaderCacheOnly,
+        Runtime::Android | Runtime::Yx => BoostEffect::ShaderCacheOnly,
     }
 }
 

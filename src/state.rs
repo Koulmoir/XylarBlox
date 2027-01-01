@@ -11,7 +11,6 @@ mod graphics_api;
 mod launch_mode;
 mod mods;
 mod process_priority;
-mod regions;
 mod roblox_people;
 mod roblox_settings;
 mod rosemary_options;
@@ -34,7 +33,6 @@ pub use graphics_api::GraphicsApi;
 pub use launch_mode::LaunchMode;
 pub use mods::CursorStyle;
 pub use process_priority::ProcessPriority;
-pub use regions::{Region, Regions, country_and_city_of};
 pub use roblox_people::{Friendship, Person, Presence, RobloxPeople};
 pub use roblox_settings::{
     PendingFrameRates, RobloxSetting, RobloxSettings, SettingKind, SettingValue,
@@ -42,7 +40,7 @@ pub use roblox_settings::{
 pub use rosemary_options::{
     CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar, VrRefreshRate,
 };
-pub use runtime::Runtime;
+pub use runtime::{ProfileUsernames, Runtime};
 pub use server_history::{JoinedServer, PlayedGame, ServerHistory};
 
 use crate::localization::{
@@ -69,6 +67,16 @@ pub const VR_RENDER_SCALE_RANGE: RangeInclusive<u32> = 40..=150;
 pub const XYLARBLOX_RUNNER: &str = "XylarBlox";
 pub const XYLARBLOX_PREFIX: &str = "XylarBlox";
 pub const MAIN_ACCOUNT: &str = "Main";
+#[cfg(not(target_os = "macos"))]
+pub const LOCAL_ACCOUNT_FIELDS: [&str; 7] = [
+    "account",
+    "other_accounts",
+    "android_account",
+    "other_android_accounts",
+    "yx_account",
+    "other_yx_accounts",
+    "profile_usernames",
+];
 pub const ROSEMARY_DEFAULT_PREFIX: &str = translatable("Rosemary default");
 pub const SAME_RUNNER_AS_PLAYER: &str = translatable("Same as Player");
 pub const AUTOMATIC_GPU: &str = translatable("Automatic");
@@ -246,6 +254,7 @@ mod imp {
             launch_wrapper: String,
             fast_flags: FastFlags,
             android_fast_flags: FastFlags,
+            yx_render_scale: u32 = 100,
             android_render_scale: u32 = 100,
             android_edge_smoothing: bool = true,
             android_gamepad: bool = true,
@@ -271,8 +280,6 @@ mod imp {
             studio_environment_variables: EnvironmentVariables,
             studio_launch_wrapper: String,
             studio_fast_flags: FastFlags,
-            #[serde(skip_serializing_if = "String::is_empty")]
-            preferred_region: String,
             vr: bool,
             vr_mirror: bool = true,
             vr_render_scale: u32 = DEFAULT_VR_RENDER_SCALE,
@@ -310,6 +317,14 @@ mod imp {
             account: String = MAIN_ACCOUNT.to_owned(),
             #[serde(skip_serializing_if = "Vec::is_empty")]
             other_accounts: Vec<String>,
+            android_account: String = MAIN_ACCOUNT.to_owned(),
+            #[serde(skip_serializing_if = "Vec::is_empty")]
+            other_android_accounts: Vec<String>,
+            yx_account: String = MAIN_ACCOUNT.to_owned(),
+            #[serde(skip_serializing_if = "Vec::is_empty")]
+            other_yx_accounts: Vec<String>,
+            #[serde(skip_serializing_if = "ProfileUsernames::is_empty")]
+            profile_usernames: ProfileUsernames,
             encrypt_session: bool,
             forbid_core_dumps: bool,
             isolate_files: bool,
@@ -360,7 +375,6 @@ mod imp {
             newer_darwin_base: String,
             newer_xylarblox_rosemary: String,
             available_studio_runners: Vec<String>,
-            regions: Regions,
             roblox_settings: RobloxSettings,
             server_history: ServerHistory,
             signed_in: bool,
@@ -383,6 +397,7 @@ mod imp {
             launch_problem_client: Client = Client::default(),
             launch_problem_after_opening: bool,
             accounts_playing_beside: Vec<String>,
+            next_account: String,
             busy: bool,
             task_can_be_cancelled: bool,
             task_description: String,
@@ -695,8 +710,10 @@ impl AppState {
         let runner_will_be_installed_on_play = self.runner() == XYLARBLOX_RUNNER;
         let runner_is_ready = self.rosemary_installed() || runner_will_be_installed_on_play;
 
-        let can_play =
-            self.roblox_installed() && (runner_is_ready || self.runtime() == Runtime::Android);
+        let independent_runtime = self.runtime() == Runtime::Android;
+        #[cfg(target_os = "linux")]
+        let independent_runtime = independent_runtime || self.runtime() == Runtime::Yx;
+        let can_play = self.roblox_installed() && (runner_is_ready || independent_runtime);
         let could_play = self.imp().can_play.replace(can_play);
         if could_play != can_play {
             self.notify_can_play();

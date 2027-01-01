@@ -10,19 +10,32 @@ mod web_helpers;
 use super::background::{Progress, run_quietly, run_task};
 use super::destination::Destination;
 use super::download::remove_directory_if_present;
-use super::{gpus, paths, refresh, server_history, vpn_guard};
+use super::{gpus, paths, refresh, session_vault, vpn_guard};
 use crate::localization::tr;
 use crate::state::AppState;
 use std::cell::Cell;
 
 pub use leftovers::{remove_cached, remove_old_logs, remove_traces};
 pub use session::{
-    PRIVACY_PROPERTIES_IT_IGNORES, game_log_named_in, privacy_options_it_ignores,
+    PRIVACY_PROPERTIES_IT_IGNORES, command_for, game_log_named_in, privacy_options_it_ignores,
     profile_directory, settings_file,
 };
 
 thread_local! {
     static CHECKING: Cell<bool> = const { Cell::new(false) };
+}
+
+pub fn remove_profile(account: &str) -> anyhow::Result<()> {
+    session_vault::forget_android(account)?;
+    remove_directory_if_present(&profile_directory(account))
+}
+
+pub fn web_helper_words() -> Vec<std::ffi::OsString> {
+    if engine::local_directory().is_some() {
+        Vec::new()
+    } else {
+        web_helpers::command_words(&engine::directory())
+    }
 }
 
 pub fn installed_roblox_version() -> Option<String> {
@@ -99,22 +112,14 @@ pub fn start_playing(state: &AppState, destination: Destination) {
                 super::maintenance::repair_before_launch(crate::state::Runtime::Android, progress)?;
             }
             bring_up_to_date(progress)?;
-            let helpers = if engine::local_directory().is_some() {
-                Vec::new()
-            } else {
-                web_helpers::command_words(&engine::directory())
-            };
-            let launch = destination.resolve(progress);
+            let helpers = web_helper_words();
             progress.ensure_not_cancelled()?;
-            Ok((launch, helpers))
+            Ok((destination.into_uri(), helpers))
         },
-        |state, (launch, helpers)| {
+        |state, (uri, helpers)| {
             forget_update_check(state);
             refresh(state);
-            if let Some(picked_server) = launch.picked_server {
-                server_history::expect_join_to(picked_server);
-            }
-            if let Err(error) = session::start(state, &helpers, launch.uri.as_deref()) {
+            if let Err(error) = session::start(state, &helpers, uri.as_deref()) {
                 state.report_error(&format!("{error:#}"));
             }
         },

@@ -38,7 +38,7 @@ pub fn settings_search(
         .margin_bottom(12)
         .build();
     let nothing_found = adw::StatusPage::builder()
-        .icon_name("edit-find-symbolic")
+        .icon_name("xb-search-symbolic")
         .title(tr("Nothing found"))
         .description(tr(
             "Expert options only show up here once they're turned on in General.",
@@ -92,7 +92,7 @@ pub fn settings_search(
         }
     });
     entry.connect_stop_search(|entry| entry.set_text(""));
-    content.add_controller(find_shortcut(&entry));
+    entry.add_controller(find_shortcut(&entry));
 
     SettingsSearch { entry, content }
 }
@@ -131,7 +131,7 @@ fn result_row(
         .use_markup(false)
         .activatable(true)
         .build();
-    row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+    row.add_suffix(&gtk::Image::from_icon_name("xb-chevron-right-symbolic"));
     row.connect_activated(glib::clone!(
         #[weak]
         entry,

@@ -24,6 +24,7 @@ pub mod ignored_flag_icon;
 pub mod launch_window;
 pub mod line_field_backdrop;
 pub mod logs_dialog;
+pub mod navigation_rail;
 #[cfg(not(target_os = "macos"))]
 pub mod open_link_dialog;
 #[cfg(not(target_os = "macos"))]

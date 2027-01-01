@@ -3,43 +3,19 @@ mod history_group;
 mod join_availability;
 mod join_by_link_row;
 pub mod place_link;
-use crate::localization::tr;
-#[cfg(target_os = "linux")]
-mod region_row;
 pub mod time_since;
 
-#[cfg(target_os = "linux")]
-use crate::backend;
 use crate::state::AppState;
 use crate::utils::{scrollable, unfocus_on_outside_click};
 use adw::prelude::*;
-#[cfg(target_os = "linux")]
-use gtk::glib;
 use history_group::history_groups;
 use join_availability::JoinAvailability;
 use join_by_link_row::join_by_link_row;
-#[cfg(target_os = "linux")]
-use region_row::preferred_region_row;
 
 pub fn servers_page(state: &AppState) -> gtk::Widget {
     let join_availability = JoinAvailability::follow(state);
 
-    let joining_group = adw::PreferencesGroup::builder()
-        .title(tr("Joining"))
-        .build();
-    #[cfg(target_os = "linux")]
-    let region_row = preferred_region_row(state);
-    #[cfg(target_os = "linux")]
-    if backend::ROVALRA_IS_ENABLED {
-        joining_group.set_description(Some(
-            tr("Games you start here look for a server in your region through RoValra (apis.rovalra.com). It learns which game and region you want, never your account."),
-        ));
-    } else {
-        region_row.set_sensitive(false);
-        region_row.set_subtitle(tr("Not available at the moment"));
-    }
-    #[cfg(target_os = "linux")]
-    joining_group.add(&region_row);
+    let joining_group = adw::PreferencesGroup::new();
     joining_group.add(&join_by_link_row(state, &join_availability));
 
     let content = gtk::Box::builder()
@@ -56,26 +32,5 @@ pub fn servers_page(state: &AppState) -> gtk::Widget {
     let page = scrollable(&content);
     page.add_css_class("servers-page");
     unfocus_on_outside_click(&page);
-    #[cfg(target_os = "linux")]
-    load_regions_when_first_shown(&page, state);
-
     page.upcast()
-}
-
-#[cfg(target_os = "linux")]
-fn load_regions_when_first_shown(page: &gtk::ScrolledWindow, state: &AppState) {
-    let handler = std::rc::Rc::new(std::cell::Cell::new(None));
-    let first_map = page.connect_map(glib::clone!(
-        #[strong]
-        state,
-        #[strong]
-        handler,
-        move |page| {
-            backend::load_regions(&state);
-            if let Some(handler) = handler.take() {
-                page.disconnect(handler);
-            }
-        }
-    ));
-    handler.set(Some(first_map));
 }

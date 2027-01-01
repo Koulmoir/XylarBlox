@@ -1,6 +1,6 @@
 use super::{compat, engine, roblox, web_helpers};
 use crate::backend::fast_flags::{FRAME_RATE_FLAG, with_frame_rate, write_if_changed};
-use crate::backend::{gamescope, gpus, launch, mangohud, paths, session_vault, vkintox};
+use crate::backend::{accounts, gamescope, gpus, launch, mangohud, paths, session_vault, vkintox};
 use crate::localization::tr;
 use crate::settings_file;
 use crate::state::{
@@ -10,7 +10,9 @@ use crate::state::{
 use gtk::prelude::*;
 use std::ffi::OsString;
 use std::fs;
-use std::path::PathBuf;
+use std::os::unix::fs::DirBuilderExt;
+use std::path::{Component, PathBuf};
+use std::process::Command;
 
 const PROFILE_NAME: &str = "default";
 const MANGOHUD_VARIABLE: &str = "MANGOHUD";
@@ -34,30 +36,42 @@ const FULL_RENDER_SCALE: u32 = 100;
 const VARIABLES_ONLY_ROSEMARY_READS: &str = "ROSEMARY_";
 const LINK_PREFIXES: [&str; 2] = ["roblox:", "roblox-player:"];
 
-pub fn profile_directory() -> PathBuf {
-    profiles_directory().join(PROFILE_NAME)
+pub fn profile_directory(account: &str) -> PathBuf {
+    profiles_directory().join(profile_name(account))
+}
+
+fn profile_name(account: &str) -> String {
+    if accounts::is_main_profile(account) {
+        PROFILE_NAME.to_owned()
+    } else {
+        accounts::profile_slug(account)
+    }
 }
 
 fn profiles_directory() -> PathBuf {
     paths::android_directory().join("profiles")
 }
 
-pub fn game_log_named_in(output: &str) -> Option<PathBuf> {
+pub fn game_log_named_in(output: &str, account: &str) -> Option<PathBuf> {
     let (_, path) = output
         .lines()
         .find_map(|line| line.split_once(GAME_LOG_ANNOUNCEMENT))?;
     let path = PathBuf::from(path.trim());
+    if path.components().any(|part| part == Component::ParentDir) {
+        return None;
+    }
+    let profile = profile_name(account);
     [
-        profiles_directory(),
-        session_vault::android_profiles_in_memory(),
+        profile_directory(account),
+        session_vault::android_profiles_in_memory(account).join(profile),
     ]
     .iter()
     .any(|profiles| path.starts_with(profiles))
     .then_some(path)
 }
 
-pub fn settings_file() -> Option<PathBuf> {
-    settings_file::newest_in(&profile_directory().join(SETTINGS_FOLDER_INSIDE_PROFILE))
+pub fn settings_file(account: &str) -> Option<PathBuf> {
+    settings_file::newest_in(&profile_directory(account).join(SETTINGS_FOLDER_INSIDE_PROFILE))
 }
 
 pub const PRIVACY_PROPERTIES_IT_IGNORES: [&str; 10] = [
@@ -99,16 +113,29 @@ pub fn privacy_options_it_ignores(state: &AppState) -> Vec<&'static str> {
 }
 
 pub fn start(state: &AppState, helpers: &[OsString], link: Option<&str>) -> anyhow::Result<()> {
-    let profile = profile_directory();
-    fs::create_dir_all(&profile)?;
-    let flags = flags_for(state);
+    let (command, overlay) = command_for(state, &state.android_account(), helpers, link)?;
+    launch::run_android(state, command, &description_of(state), overlay)
+}
+
+pub fn command_for(
+    state: &AppState,
+    account: &str,
+    helpers: &[OsString],
+    link: Option<&str>,
+) -> anyhow::Result<(Command, Option<tempfile::TempDir>)> {
+    let profile = profile_directory(account);
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .recursive(true)
+        .create(&profile)?;
+    let flags = flags_for_account(state, account);
     write_if_changed(&profile.join(FLAGS_FILE), &flags)?;
 
     let mut words: Vec<OsString> = launch::launch_wrapper_words(&state.launch_wrapper())?
         .into_iter()
         .map(OsString::from)
         .collect();
-    let inside_gamescope = gamescope::is_used_on_android(state);
+    let inside_gamescope = gamescope::is_used_for_android_account(state, account);
     if inside_gamescope {
         words.extend(gamescope::command_words_on_android(state)?);
     }
@@ -139,7 +166,12 @@ pub fn start(state: &AppState, helpers: &[OsString], link: Option<&str>) -> anyh
         .arg("--apk")
         .arg(roblox::apk())
         .args(["--host-libc", "--game-activity"])
-        .args(["--run", RUNS_UNTIL_CLOSED, "--profile", PROFILE_NAME]);
+        .args([
+            "--run",
+            RUNS_UNTIL_CLOSED,
+            "--profile",
+            &profile_name(account),
+        ]);
     if let Some(link) = link.filter(|link| is_roblox_link(link)) {
         command.args(["--join-url", link]);
     }
@@ -147,7 +179,7 @@ pub fn start(state: &AppState, helpers: &[OsString], link: Option<&str>) -> anyh
     if let Some(milliseconds) = frame_spacing(state, &flags, compat::inherited(FRAME_SPACING)) {
         settings.push((FRAME_SPACING.to_owned(), milliseconds.to_owned()));
     }
-    settings.extend(environment_chosen_in(state, inside_gamescope)?);
+    settings.extend(environment_for_account(state, account, inside_gamescope)?);
     if !inside_gamescope {
         settings.extend(overlay_inside_roblox(state, mangohud_can_find_a_keyboard()));
     }
@@ -165,7 +197,7 @@ pub fn start(state: &AppState, helpers: &[OsString], link: Option<&str>) -> anyh
     if let Some(overlay) = &overlay {
         command.env("XYLARBLOX_ANDROID_OVERLAY", overlay.path());
     }
-    launch::run_android(state, command, &description_of(state), overlay)
+    Ok((command, overlay))
 }
 
 fn overlay_inside_roblox(state: &AppState, has_keyboard: bool) -> Vec<(String, String)> {
@@ -198,16 +230,16 @@ fn frame_spacing(state: &AppState, flags: &FastFlags, inherited: bool) -> Option
     .then_some("4")
 }
 
-fn flags_for(state: &AppState) -> FastFlags {
+fn flags_for_account(state: &AppState, account: &str) -> FastFlags {
     let flags = with_edge_smoothing(state.android_fast_flags(), state.android_edge_smoothing());
     let flags = with_lighter_graphics(flags, state.android_lighter_graphics());
     let flags =
         crate::backend::performance::with_android_textures(flags, state.android_sharp_textures());
-    with_frame_rate(flags, saved_frame_rate())
+    with_frame_rate(flags, saved_frame_rate(account))
 }
 
-fn saved_frame_rate() -> Option<i64> {
-    match settings_file::load(&settings_file()?).get(FRAME_RATE_SETTING) {
+fn saved_frame_rate(account: &str) -> Option<i64> {
+    match settings_file::load(&settings_file(account)?).get(FRAME_RATE_SETTING) {
         Some(SettingValue::Integer(frame_rate)) => Some(frame_rate),
         _ => None,
     }
@@ -243,7 +275,7 @@ fn description_of(state: &AppState) -> String {
         crate::APP_TITLE,
         super::installed_engine_version().unwrap_or_default(),
         super::installed_roblox_version().unwrap_or_default(),
-        saved_frame_rate(),
+        saved_frame_rate(&state.android_account()),
         state.android_frame_pacing(),
         state.android_render_scale()
     )
@@ -282,8 +314,17 @@ fn environment_of_the_engine() -> Vec<(String, String)> {
     .collect()
 }
 
+#[cfg(test)]
 fn environment_chosen_in(
     state: &AppState,
+    inside_gamescope: bool,
+) -> anyhow::Result<Vec<(String, String)>> {
+    environment_for_account(state, &state.android_account(), inside_gamescope)
+}
+
+fn environment_for_account(
+    state: &AppState,
+    account: &str,
     inside_gamescope: bool,
 ) -> anyhow::Result<Vec<(String, String)>> {
     let gamescope_limits_fps = inside_gamescope && state.gamescope_limits_fps();
@@ -294,7 +335,7 @@ fn environment_chosen_in(
         (
             "XYLARBLOX_ANDROID_PROFILE_ROOT",
             if state.encrypt_session() {
-                session_vault::android_profiles_in_memory()
+                session_vault::android_profiles_in_memory(account)
             } else {
                 profiles_directory()
             }
@@ -308,7 +349,7 @@ fn environment_chosen_in(
         ("XYLARBLOX_ANDROID_PLUGIN_DIR", in_folder("plugins")),
         (
             "XYLARBLOX_ANDROID_SECRET_STORE",
-            if state.encrypt_session() {
+            if state.encrypt_session() || !accounts::is_main_profile(account) {
                 "file"
             } else {
                 "auto"
@@ -702,7 +743,7 @@ mod tests {
         );
         assert_eq!(
             value_of(&state, "XYLARBLOX_ANDROID_PROFILE_ROOT").unwrap(),
-            session_vault::android_profiles_in_memory()
+            session_vault::android_profiles_in_memory(&state.android_account())
                 .display()
                 .to_string()
         );
@@ -727,15 +768,33 @@ mod tests {
 
     #[test]
     fn the_log_of_the_game_is_found_only_inside_its_own_profile() {
-        let log = profile_directory().join("data/logs/last.log");
+        let log = profile_directory("first").join("data/logs/last.log");
         let announced = format!(
             "started\n04:17:18 INFO engine: the engine's own log is {}\nmore\n",
             log.display()
         );
-        assert_eq!(game_log_named_in(&announced), Some(log));
+        assert_eq!(game_log_named_in(&announced, "first"), Some(log));
+        assert_eq!(game_log_named_in(&announced, "second"), None);
         assert_eq!(
-            game_log_named_in("INFO engine: the engine's own log is /etc/passwd"),
+            game_log_named_in("INFO engine: the engine's own log is /etc/passwd", "first"),
             None
+        );
+    }
+
+    #[test]
+    fn alternate_profiles_keep_their_own_android_secret_store() {
+        let state: AppState = glib::Object::new();
+        let main = profile_directory("Main");
+        assert!(main.ends_with("profiles/default"));
+        assert_eq!(
+            value_of(&state, "XYLARBLOX_ANDROID_SECRET_STORE").as_deref(),
+            Some("auto")
+        );
+        state.set_android_account("Another account");
+        assert_ne!(profile_directory(&state.android_account()), main);
+        assert_eq!(
+            value_of(&state, "XYLARBLOX_ANDROID_SECRET_STORE").as_deref(),
+            Some("file")
         );
     }
 

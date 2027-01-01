@@ -64,10 +64,6 @@ msgstr "Va directamente a Roblox Studio"
 msgid "Goes straight into this Roblox game"
 msgstr "Va directo a este juego dentro de Roblox"
 
-#: src/backend/destination.rs
-msgid "Searching {region_label} for a server"
-msgstr "Buscando {region_label} para un servidor"
-
 #: src/backend/diagnostics.rs
 msgid "Gathering diagnostics"
 msgstr "Recolectando diagnosticos"
@@ -962,20 +958,8 @@ msgid "Joining"
 msgstr "Entrando"
 
 #: src/pages/servers/mod.rs
-msgid "Games you start here look for a server in your region through RoValra (apis.rovalra.com). It learns which game and region you want, never your account."
-msgstr "Los juegos que empiezas aquí buscan un servidor en tu región a través de RoValra (apis.rovalra.com). RoValra aprende qué juego y región quieres, nunca revisa tu cuenta."
-
-#: src/pages/servers/mod.rs
 msgid "Not available at the moment"
 msgstr "No disponible en este momento"
-
-#: src/pages/servers/region_row.rs
-msgid "Any"
-msgstr "Cualquiera"
-
-#: src/pages/servers/region_row.rs
-msgid "Server region"
-msgstr "Región del servidor"
 
 #: src/pages/servers/time_since.rs
 msgid "{minutes} min ago"

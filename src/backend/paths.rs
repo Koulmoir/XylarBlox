@@ -138,12 +138,6 @@ pub fn server_history_file() -> PathBuf {
         .join("server-history.json")
 }
 
-pub fn regions_cache_file() -> PathBuf {
-    glib::user_cache_dir()
-        .join("xylarblox")
-        .join("rovalra-regions.json")
-}
-
 pub fn vr_directory() -> PathBuf {
     glib::user_cache_dir().join("xylarblox").join("vr")
 }

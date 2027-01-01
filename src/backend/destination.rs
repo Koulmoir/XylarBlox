@@ -1,79 +1,18 @@
-use super::background::Progress;
-use super::regions::{self, PickedServer};
-use crate::localization::tr_format;
-
 pub enum Destination {
     RobloxApp,
     Link(String),
-    AnyServer {
-        place_id: u64,
-    },
-    Server {
-        place_id: u64,
-        job_id: String,
-    },
-    ServerInRegion {
-        place_id: u64,
-        region_key: String,
-        region_label: String,
-        avoided_job_ids: Vec<String>,
-    },
-}
-
-pub struct Launch {
-    pub uri: Option<String>,
-    pub picked_server: Option<PickedServer>,
+    AnyServer { place_id: u64 },
+    Server { place_id: u64, job_id: String },
 }
 
 impl Destination {
-    pub fn resolve(self, progress: &Progress) -> Launch {
+    pub fn into_uri(self) -> Option<String> {
         match self {
-            Self::RobloxApp => Launch {
-                uri: None,
-                picked_server: None,
-            },
-            Self::Link(link) => Launch {
-                uri: Some(link),
-                picked_server: None,
-            },
-            Self::AnyServer { place_id } => any_server_in(place_id),
-            Self::Server { place_id, job_id } => Launch {
-                uri: Some(game_uri(place_id, Some(&job_id))),
-                picked_server: None,
-            },
-            Self::ServerInRegion {
-                place_id,
-                region_key,
-                region_label,
-                avoided_job_ids,
-            } => {
-                progress.step(tr_format!(
-                    "Searching {region_label} for a server",
-                    region_label = region_label
-                ));
-                match regions::pick_server(place_id, &region_key, &avoided_job_ids) {
-                    Ok(Some(picked_server)) => Launch {
-                        uri: Some(game_uri(place_id, Some(&picked_server.job_id))),
-                        picked_server: Some(picked_server),
-                    },
-                    Ok(None) => {
-                        eprintln!("Nothing open in {region_label}, leaving the choice to Roblox");
-                        any_server_in(place_id)
-                    }
-                    Err(error) => {
-                        eprintln!("{error:#}, leaving the choice to Roblox");
-                        any_server_in(place_id)
-                    }
-                }
-            }
+            Self::RobloxApp => None,
+            Self::Link(link) => Some(link),
+            Self::AnyServer { place_id } => Some(game_uri(place_id, None)),
+            Self::Server { place_id, job_id } => Some(game_uri(place_id, Some(&job_id))),
         }
-    }
-}
-
-fn any_server_in(place_id: u64) -> Launch {
-    Launch {
-        uri: Some(game_uri(place_id, None)),
-        picked_server: None,
     }
 }
 
@@ -86,8 +25,27 @@ pub fn game_uri(place_id: u64, job_id: Option<&str>) -> String {
 }
 
 fn is_job_id(text: &str) -> bool {
-    !text.is_empty()
+    text.bytes().any(|byte| byte.is_ascii_hexdigit())
         && text
             .chars()
             .all(|character| character.is_ascii_hexdigit() || character == '-')
+}
+
+#[test]
+fn matchmaking_and_rejoining_use_their_own_roblox_links() {
+    assert_eq!(
+        Destination::AnyServer { place_id: 1818 }
+            .into_uri()
+            .as_deref(),
+        Some("roblox://experiences/start?placeId=1818")
+    );
+    assert_eq!(
+        Destination::Server {
+            place_id: 1818,
+            job_id: "aa-bb".into(),
+        }
+        .into_uri()
+        .as_deref(),
+        Some("roblox://experiences/start?placeId=1818&gameInstanceId=aa-bb")
+    );
 }

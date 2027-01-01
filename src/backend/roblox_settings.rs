@@ -9,7 +9,7 @@ use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const FRAME_RATE: RobloxSetting = RobloxSetting::integer("FramerateCap");
+pub(super) const FRAME_RATE: RobloxSetting = RobloxSetting::integer("FramerateCap");
 
 pub fn pending_frame_rate(state: &AppState) -> Option<i64> {
     state
@@ -77,7 +77,10 @@ fn try_change(state: &AppState, setting: RobloxSetting, value: SettingValue) -> 
 fn file_of_the_runtime(state: &AppState) -> Option<PathBuf> {
     match state.runtime() {
         Runtime::Rosemary => player_file(state),
-        Runtime::Android => android::settings_file(),
+        Runtime::Android => android::settings_file(&state.android_account()),
+        Runtime::Yx => {
+            file::newest_in(&super::yx::home(&state.yx_account()).join("Library/Roblox"))
+        }
     }
 }
 

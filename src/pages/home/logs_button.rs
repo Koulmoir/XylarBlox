@@ -7,14 +7,13 @@ use gtk::glib;
 pub fn logs_button(state: &AppState) -> gtk::Button {
     let content = adw::ButtonContent::builder()
         .label(tr("Logs"))
-        .icon_name("utilities-terminal-symbolic")
+        .icon_name("xb-terminal-symbolic")
         .build();
 
     let button = gtk::Button::builder()
         .child(&content)
-        .css_classes(["flat"])
+        .css_classes(["flat", "open-logs"])
         .halign(gtk::Align::Center)
-        .margin_top(12)
         .build();
 
     button.connect_clicked(glib::clone!(

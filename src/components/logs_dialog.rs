@@ -50,7 +50,7 @@ impl LiveLog {
             .build();
 
         let empty_page = adw::StatusPage::builder()
-            .icon_name("utilities-terminal-symbolic")
+            .icon_name("xb-terminal-symbolic")
             .title(tr("Nothing Here Yet"))
             .description(tr("Start Roblox and its output appears here."))
             .build();
@@ -166,7 +166,7 @@ impl LiveLog {
 
 fn copy_button(state: &AppState, live_log: &LiveLog, toasts: &adw::ToastOverlay) -> gtk::Button {
     let button = gtk::Button::builder()
-        .icon_name("edit-copy-symbolic")
+        .icon_name("xb-copy-symbolic")
         .tooltip_text(tr("Copy everything, without cookies and join tickets"))
         .build();
     button.connect_clicked(glib::clone!(
@@ -242,7 +242,7 @@ fn find_shortcut(live_log: &LiveLog, search_bar: &gtk::SearchBar) -> gtk::Shortc
 
 fn search_button(live_log: &LiveLog, search_bar: &gtk::SearchBar) -> gtk::ToggleButton {
     let button = gtk::ToggleButton::builder()
-        .icon_name("edit-find-symbolic")
+        .icon_name("xb-search-symbolic")
         .tooltip_text(tr("Find (Ctrl+F)"))
         .build();
     button
